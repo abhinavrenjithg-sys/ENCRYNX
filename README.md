@@ -7,6 +7,10 @@ It has **two transports**:
 1. **Direct mode**: Bluetooth Classic (RFCOMM) between two paired phones. This is the report's core prototype.
 2. **Mesh mode**: a Bluetooth Low Energy mesh where messages hop through nearby phones (up to 7 hops), with a public room and end-to-end encrypted direct messages. This is an extension inspired by the design of the open-source BitChat project. ENCRYNX contains **no BitChat code**; the mesh is an independent implementation with its own packet format and cryptography (see "Mesh mode" below).
 
+## Download the app
+
+A ready-to-install debug build is in [`apk/ENCRYNX-debug.apk`](apk/ENCRYNX-debug.apk) (Android 8.0+). Open it on the phone, allow **Install unknown apps**, and tap **Install anyway** if Play Protect warns about a test build.
+
 ## Requirements
 
 - Android Studio (Koala or newer) with **JDK 17** (bundled with Android Studio)
