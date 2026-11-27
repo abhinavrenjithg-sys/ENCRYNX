@@ -51,7 +51,7 @@
 
         <Button
             android:id="@+id/btn_scan"
-            style="@style/Encrynx.Button"
+            style="@style/Encrynx.Button.Primary"
             android:layout_marginTop="16dp"
             android:text="@string/btn_scan_qr" />
 

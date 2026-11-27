@@ -7,103 +7,193 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Hero: this phone and its status -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.12"
-            android:text="@string/app_name"
-            android:textColor="@color/primary"
-            android:textSize="30sp"
-            android:textStyle="bold" />
-
-        <TextView
-            style="@style/Encrynx.Caption"
-            android:text="@string/tagline" />
-
-        <LinearLayout style="@style/Encrynx.Card">
+            android:background="@drawable/bg_hero"
+            android:elevation="4dp"
+            android:orientation="vertical"
+            android:padding="22dp">
 
             <TextView
-                style="@style/Encrynx.SectionLabel"
-                android:layout_marginTop="0dp"
-                android:text="@string/label_this_device" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.14"
+                android:text="@string/app_name"
+                android:textColor="#FFFFFF"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/home_greeting"
+                android:textColor="#B9C6DA"
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/local_name"
-                style="@style/Encrynx.Body"
-                android:layout_marginTop="6dp"
-                android:textSize="18sp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/local_device_id"
-                style="@style/Encrynx.Caption"
-                android:fontFamily="monospace" />
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textColor="#8FA3C0"
+                android:textSize="12sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
+                android:layout_marginTop="14dp"
                 android:orientation="horizontal">
 
-                <View
-                    android:id="@+id/bt_dot"
-                    style="@style/Encrynx.Dot" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_light"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp">
 
-                <TextView
-                    android:id="@+id/bt_state"
-                    style="@style/Encrynx.Body" />
+                    <View
+                        android:id="@+id/bt_dot"
+                        style="@style/Encrynx.Dot"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp" />
+
+                    <TextView
+                        android:id="@+id/bt_state"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_pill_light"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="6dp">
 
                 <View
                     android:id="@+id/conn_dot"
-                    style="@style/Encrynx.Dot" />
+                    style="@style/Encrynx.Dot"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp" />
 
                 <TextView
                     android:id="@+id/conn_state"
-                    style="@style/Encrynx.Body" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#FFFFFF"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <Button
-            android:id="@+id/btn_open_chat"
-            style="@style/Encrynx.Button"
+        <!-- Main actions -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="@string/btn_chat_person" />
+            android:orientation="horizontal">
 
-        <Button
-            android:id="@+id/btn_qr"
-            style="@style/Encrynx.Button"
-            android:text="@string/btn_qr_connect" />
+            <Button
+                android:id="@+id/btn_open_chat"
+                style="@style/Encrynx.Tile"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/btn_tile_primary"
+                android:drawableTop="@drawable/ic_chat"
+                android:elevation="3dp"
+                android:text="@string/tile_chat"
+                android:textColor="#FFFFFF" />
 
-        <Button
-            android:id="@+id/btn_discover"
-            style="@style/Encrynx.Button"
-            android:text="@string/btn_discover" />
+            <Button
+                android:id="@+id/btn_qr"
+                style="@style/Encrynx.Tile"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/btn_tile"
+                android:drawableTop="@drawable/ic_qr"
+                android:text="@string/tile_qr"
+                android:textColor="@color/primary" />
+        </LinearLayout>
 
-        <Button
-            android:id="@+id/btn_mesh"
-            style="@style/Encrynx.Button"
-            android:text="@string/btn_mesh" />
+        <TextView
+            style="@style/Encrynx.SectionLabel"
+            android:text="@string/label_more" />
 
-        <Button
-            android:id="@+id/btn_discoverable"
-            style="@style/Encrynx.Button"
-            android:text="@string/btn_discoverable" />
+        <!-- Secondary actions as a grouped list -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
 
-        <Button
-            android:id="@+id/btn_security"
-            style="@style/Encrynx.Button"
-            android:text="@string/btn_security" />
+            <Button
+                android:id="@+id/btn_mesh"
+                style="@style/Encrynx.Row"
+                android:drawableStart="@drawable/ic_mesh"
+                android:text="@string/row_mesh" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="56dp"
+                android:background="@color/card_stroke" />
+
+            <Button
+                android:id="@+id/btn_discover"
+                style="@style/Encrynx.Row"
+                android:drawableStart="@drawable/ic_bluetooth"
+                android:text="@string/row_discover" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="56dp"
+                android:background="@color/card_stroke" />
+
+            <Button
+                android:id="@+id/btn_discoverable"
+                style="@style/Encrynx.Row"
+                android:drawableStart="@drawable/ic_radar"
+                android:text="@string/row_discoverable" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="56dp"
+                android:background="@color/card_stroke" />
+
+            <Button
+                android:id="@+id/btn_security"
+                style="@style/Encrynx.Row"
+                android:drawableStart="@drawable/ic_shield"
+                android:text="@string/row_security" />
+        </LinearLayout>
 
         <TextView
             style="@style/Encrynx.SectionLabel"

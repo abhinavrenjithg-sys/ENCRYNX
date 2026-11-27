@@ -46,7 +46,7 @@
 
             <Button
                 android:id="@+id/btn_people_action"
-                style="@style/Encrynx.Button"
+                style="@style/Encrynx.Button.Primary"
                 android:visibility="gone" />
         </LinearLayout>
 

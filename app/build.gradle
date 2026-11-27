@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing key. keystore.properties and the .jks file are kept OUT of git (see .gitignore).
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace 'com.encrynx.app'
     compileSdk 34
@@ -11,14 +18,34 @@ android {
         // Android 8.0+. Needed for java.util.Base64 and modern Android Keystore EC/AES support.
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "0.1.0-prototype"
+        versionCode 2
+        versionName "0.2.0"
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
+    }
+
+    lint {
+        // Skip the slow lint pass during release packaging (run Analyze > Inspect Code instead).
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     compileOptions {

@@ -9,7 +9,11 @@ It has **two transports**:
 
 ## Download the app
 
-A ready-to-install debug build is in [`apk/ENCRYNX-debug.apk`](apk/ENCRYNX-debug.apk) (Android 8.0+). Open it on the phone, allow **Install unknown apps**, and tap **Install anyway** if Play Protect warns about a test build.
+A signed, ready-to-install build is in [`apk/ENCRYNX.apk`](apk/ENCRYNX.apk) (Android 8.0+). Open it on the phone and allow **Install unknown apps**. Because the app is not from the Play Store, Play Protect may ask to scan it: tap **Scan app** (or **More details → Install anyway**).
+
+If an older ENCRYNX test build is installed, uninstall it first, because the new build is signed with a different key.
+
+![ENCRYNX home screen](docs/screenshot-home.png)
 
 ## Quick start: chat with a person (no pairing)
 
@@ -107,6 +111,10 @@ Only established platform cryptography is used (ECDSA, ECDH, HKDF/HMAC-SHA256, A
 - **`LedgerEntry.subject_digest`** is an added column. It stores the SHA-256 digest of the event each entry records, so that verification can recompute each entry's hash (report §7 allows this kind of adjustment).
 - **Peer "verified" flags** are kept in private SharedPreferences rather than a new table, so the §7.3 schema stays unchanged.
 - **`minSdk 26`** (Android 8.0) is required for `java.util.Base64` and reliable Keystore EC/AES support.
+
+## Release signing
+
+`app/build.gradle` signs release builds with the key described in `keystore.properties` (project root). The key file (`*.jks`) and `keystore.properties` are kept out of git on purpose. Without them, release builds are simply unsigned.
 
 ## Tests
 

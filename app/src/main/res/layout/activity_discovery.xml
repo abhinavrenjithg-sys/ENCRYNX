@@ -61,7 +61,7 @@
 
     <Button
         android:id="@+id/btn_connect"
-        style="@style/Encrynx.Button"
+        style="@style/Encrynx.Button.Primary"
         android:layout_marginTop="12dp"
         android:enabled="false"
         android:text="@string/btn_connect" />

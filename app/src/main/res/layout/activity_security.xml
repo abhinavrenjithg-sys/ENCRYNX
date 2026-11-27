@@ -111,7 +111,7 @@
 
                 <Button
                     android:id="@+id/btn_verify_toggle"
-                    style="@style/Encrynx.Button"
+                    style="@style/Encrynx.Button.Primary"
                     android:text="@string/btn_mark_verified" />
             </LinearLayout>
         </LinearLayout>

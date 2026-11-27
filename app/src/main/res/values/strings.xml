@@ -67,4 +67,12 @@
     <string name="people_hint">Open ENCRYNX on the other phone too. Nearby phones appear here automatically — no pairing needed. Tap a name to chat.</string>
     <string name="people_empty">Looking for people… Keep both phones close with Bluetooth on. Or use Connect with QR code.</string>
     <string name="qr_hint">Show this code to the other person and scan theirs. Scanning connects you and verifies their identity in one step.</string>
+    <string name="label_more">MORE OPTIONS</string>
+    <string name="tile_chat">Chat with\na person</string>
+    <string name="tile_qr">Connect with\nQR code</string>
+    <string name="row_discover">Pair with Bluetooth</string>
+    <string name="row_mesh">Mesh network</string>
+    <string name="row_discoverable">Make this phone discoverable</string>
+    <string name="row_security">Security &amp; identity</string>
+    <string name="home_greeting">Private messaging, no Internet needed</string>
 </resources>
