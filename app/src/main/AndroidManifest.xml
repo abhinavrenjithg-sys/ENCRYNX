@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
+
+    <!-- Android 11 (API 30) and older -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="30" />
+
+    <!-- Android 12 (API 31) and newer -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+
+    <application
+        android:name=".EncrynxApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Encrynx">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.DeviceDiscoveryActivity"
+            android:exported="false"
+            android:label="@string/title_discovery"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.ChatActivity"
+            android:exported="false"
+            android:label="@string/title_chat"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.MessageDetailsActivity"
+            android:exported="false"
+            android:label="@string/title_message_details"
+            android:parentActivityName=".ui.ChatActivity" />
+
+        <activity
+            android:name=".ui.SecurityActivity"
+            android:exported="false"
+            android:label="@string/title_security"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.MeshActivity"
+            android:exported="false"
+            android:label="@string/title_mesh"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.MeshChatActivity"
+            android:exported="false"
+            android:label="@string/title_mesh_chat"
+            android:parentActivityName=".ui.MeshActivity"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            style="@style/Encrynx.Card"
+            android:layout_marginTop="0dp">
+
+            <TextView
+                style="@style/Encrynx.SectionLabel"
+                android:layout_marginTop="0dp"
+                android:text="@string/label_this_device" />
+
+            <TextView
+                android:id="@+id/sec_local_name"
+                style="@style/Encrynx.Body"
+                android:layout_marginTop="6dp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/sec_local_id"
+                style="@style/Encrynx.Caption"
+                android:fontFamily="monospace" />
+
+            <TextView
+                style="@style/Encrynx.Caption"
+                android:layout_marginTop="10dp"
+                android:text="@string/label_fingerprint" />
+
+            <TextView
+                android:id="@+id/sec_local_fp"
+                style="@style/Encrynx.Mono"
+                android:layout_marginTop="2dp"
+                android:textSize="16sp" />
+
+            <TextView
+                style="@style/Encrynx.Caption"
+                android:layout_marginTop="10dp"
+                android:text="@string/keystore_note" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Encrynx.Card">
+
+            <TextView
+                style="@style/Encrynx.SectionLabel"
+                android:layout_marginTop="0dp"
+                android:text="@string/label_peer" />
+
+            <TextView
+                android:id="@+id/sec_no_peer"
+                style="@style/Encrynx.Caption"
+                android:layout_marginTop="6dp"
+                android:text="@string/no_peer" />
+
+            <LinearLayout
+                android:id="@+id/sec_peer_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/sec_peer_name"
+                    style="@style/Encrynx.Body"
+                    android:layout_marginTop="6dp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/sec_peer_id"
+                    style="@style/Encrynx.Caption"
+                    android:fontFamily="monospace" />
+
+                <TextView
+                    style="@style/Encrynx.Caption"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/label_fingerprint" />
+
+                <TextView
+                    android:id="@+id/sec_peer_fp"
+                    style="@style/Encrynx.Mono"
+                    android:layout_marginTop="2dp"
+                    android:textSize="16sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/sec_verify_dot"
+                        style="@style/Encrynx.Dot" />
+
+                    <TextView
+                        android:id="@+id/sec_verify_state"
+                        style="@style/Encrynx.Body" />
+                </LinearLayout>
+
+                <TextView
+                    style="@style/Encrynx.Caption"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/verify_hint" />
+
+                <Button
+                    android:id="@+id/btn_verify_toggle"
+                    style="@style/Encrynx.Button"
+                    android:text="@string/btn_mark_verified" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout style="@style/Encrynx.Card">
+
+            <TextView
+                style="@style/Encrynx.SectionLabel"
+                android:layout_marginTop="0dp"
+                android:text="@string/label_ledger" />
+
+            <Button
+                android:id="@+id/btn_verify_ledger"
+                style="@style/Encrynx.Button"
+                android:text="@string/btn_verify_ledger" />
+
+            <TextView
+                android:id="@+id/ledger_result"
+                style="@style/Encrynx.Body"
+                android:layout_marginTop="6dp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Encrynx.SectionLabel"
+            android:text="@string/label_events" />
+
+        <TextView
+            android:id="@+id/events_empty"
+            style="@style/Encrynx.Caption"
+            android:layout_marginTop="8dp"
+            android:text="@string/events_empty" />
+
+        <LinearLayout
+            android:id="@+id/events_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

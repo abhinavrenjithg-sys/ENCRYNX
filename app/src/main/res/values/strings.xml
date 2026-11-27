@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ENCRYNX</string>
+    <string name="tagline">Secure Bluetooth offline messaging</string>
+
+    <string name="title_discovery">Device Discovery</string>
+    <string name="title_chat">Chat</string>
+    <string name="title_message_details">Message Details</string>
+    <string name="title_security">Security &amp; Identity</string>
+
+    <string name="label_this_device">THIS DEVICE</string>
+    <string name="label_known_devices">KNOWN DEVICES</string>
+    <string name="label_devices">NEARBY &amp; PAIRED DEVICES</string>
+    <string name="label_peer">CONNECTED / SELECTED PEER</string>
+    <string name="label_ledger">TAMPER-EVIDENT LEDGER</string>
+    <string name="label_fingerprint">Public-key fingerprint</string>
+    <string name="label_events">RECENT SECURITY EVENTS</string>
+
+    <string name="btn_discover">Discover devices</string>
+    <string name="btn_discoverable">Make this phone discoverable</string>
+    <string name="btn_open_chat">Open chat</string>
+    <string name="btn_security">Security &amp; identity</string>
+    <string name="btn_scan">Scan for devices</string>
+    <string name="btn_scan_again">Scan again</string>
+    <string name="btn_grant">Grant Bluetooth permission</string>
+    <string name="btn_turn_on">Turn on Bluetooth</string>
+    <string name="btn_connect">Connect</string>
+    <string name="btn_connecting">Connecting…</string>
+    <string name="btn_send">Send</string>
+    <string name="btn_verify_ledger">Verify ledger integrity</string>
+    <string name="btn_mark_verified">I compared fingerprints — mark verified</string>
+    <string name="btn_unmark_verified">Remove verification</string>
+
+    <string name="hint_message">Type a message</string>
+    <string name="menu_security">Security &amp; identity</string>
+    <string name="menu_disconnect">Disconnect</string>
+
+    <string name="known_empty">No devices yet. Connect to another phone running ENCRYNX to start.</string>
+    <string name="discovery_empty">No devices found. Make sure ENCRYNX is open on the other phone and that it is discoverable (Home → Make this phone discoverable), then tap Scan again.</string>
+    <string name="events_empty">No security events recorded yet.</string>
+    <string name="keystore_note">Identity and storage keys are generated inside the Android Keystore (hardware-backed where this phone supports it). Private keys never leave the Keystore and are never shown or stored in the database.</string>
+    <string name="verify_hint">To verify, open this screen on both phones while connected and check that each phone shows the other\'s fingerprint exactly.</string>
+    <string name="no_peer">Not connected. Connect to a device to see and verify its identity.</string>
+    <string name="perm_denied">Bluetooth permission was denied. ENCRYNX needs it to find and connect to nearby phones. You can grant it again, or enable it in app settings.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="cancel">Cancel</string>
+    <string name="title_mesh">Mesh Network</string>
+    <string name="title_mesh_chat">Mesh Chat</string>
+    <string name="btn_mesh">Mesh network (BLE, multi-hop)</string>
+    <string name="btn_mesh_start">Start mesh</string>
+    <string name="btn_mesh_stop">Stop mesh</string>
+    <string name="btn_public_room">Open public room</string>
+    <string name="label_mesh_status">MESH STATUS</string>
+    <string name="label_mesh_peers">PEERS ON THE MESH</string>
+    <string name="mesh_peers_empty">No peers yet. Start the mesh on two or more phones and keep them within Bluetooth range. Phones out of direct range are reached through phones in between.</string>
+    <string name="mesh_explainer">How it works: every phone advertises and scans over Bluetooth Low Energy and relays packets for others (up to 7 hops). Direct messages are end-to-end encrypted, so relaying phones carry only ciphertext. Public-room messages are signed but not encrypted. No pairing, no Internet.</string>
+    <string name="mesh_public_warning">Public room: messages are signed but NOT encrypted. Anyone running ENCRYNX on the mesh can read them.</string>
+</resources>

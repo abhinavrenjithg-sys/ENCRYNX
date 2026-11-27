@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.12"
+            android:text="@string/app_name"
+            android:textColor="@color/primary"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <TextView
+            style="@style/Encrynx.Caption"
+            android:text="@string/tagline" />
+
+        <LinearLayout style="@style/Encrynx.Card">
+
+            <TextView
+                style="@style/Encrynx.SectionLabel"
+                android:layout_marginTop="0dp"
+                android:text="@string/label_this_device" />
+
+            <TextView
+                android:id="@+id/local_name"
+                style="@style/Encrynx.Body"
+                android:layout_marginTop="6dp"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/local_device_id"
+                style="@style/Encrynx.Caption"
+                android:fontFamily="monospace" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/bt_dot"
+                    style="@style/Encrynx.Dot" />
+
+                <TextView
+                    android:id="@+id/bt_state"
+                    style="@style/Encrynx.Body" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/conn_dot"
+                    style="@style/Encrynx.Dot" />
+
+                <TextView
+                    android:id="@+id/conn_state"
+                    style="@style/Encrynx.Body" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_discover"
+            style="@style/Encrynx.Button"
+            android:layout_marginTop="16dp"
+            android:text="@string/btn_discover" />
+
+        <Button
+            android:id="@+id/btn_mesh"
+            style="@style/Encrynx.Button"
+            android:text="@string/btn_mesh" />
+
+        <Button
+            android:id="@+id/btn_discoverable"
+            style="@style/Encrynx.Button"
+            android:text="@string/btn_discoverable" />
+
+        <Button
+            android:id="@+id/btn_open_chat"
+            style="@style/Encrynx.Button"
+            android:text="@string/btn_open_chat" />
+
+        <Button
+            android:id="@+id/btn_security"
+            style="@style/Encrynx.Button"
+            android:text="@string/btn_security" />
+
+        <TextView
+            style="@style/Encrynx.SectionLabel"
+            android:text="@string/label_known_devices" />
+
+        <TextView
+            android:id="@+id/known_empty"
+            style="@style/Encrynx.Caption"
+            android:layout_marginTop="8dp"
+            android:text="@string/known_empty" />
+
+        <LinearLayout
+            android:id="@+id/known_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

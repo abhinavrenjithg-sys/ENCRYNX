@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.encrynx.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.encrynx.app"
+        // Android 8.0+. Needed for java.util.Base64 and modern Android Keystore EC/AES support.
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0-prototype"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    // The app itself uses only the Android framework (no AndroidX) to keep the prototype small.
+    testImplementation 'junit:junit:4.13.2'
+}
