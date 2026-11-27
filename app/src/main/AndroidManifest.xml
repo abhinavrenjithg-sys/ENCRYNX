@@ -16,6 +16,8 @@
         android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
         android:name=".EncrynxApp"
@@ -71,5 +73,17 @@
             android:label="@string/title_mesh_chat"
             android:parentActivityName=".ui.MeshActivity"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.PeopleActivity"
+            android:exported="false"
+            android:label="@string/title_people"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.QrConnectActivity"
+            android:exported="false"
+            android:label="@string/title_qr"
+            android:parentActivityName=".ui.MainActivity" />
     </application>
 </manifest>

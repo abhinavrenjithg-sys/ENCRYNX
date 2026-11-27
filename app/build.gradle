@@ -28,6 +28,10 @@ android {
 }
 
 dependencies {
-    // The app itself uses only the Android framework (no AndroidX) to keep the prototype small.
+    // QR code generation + camera scanning (ZXing, Apache 2.0).
+    implementation('com.journeyapps:zxing-android-embedded:4.3.0') { transitive = false }
+    implementation 'com.google.zxing:core:3.4.1'
+    // Needed by the scanner's camera-permission handling.
+    implementation 'androidx.core:core:1.12.0'
     testImplementation 'junit:junit:4.13.2'
 }

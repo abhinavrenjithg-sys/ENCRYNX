@@ -194,6 +194,31 @@ public final class BleMeshService {
         h.post(this::startInternal);
     }
 
+    /** This phone's mesh encryption public key (shown in its QR code). */
+    public byte[] meshPublicKey() {
+        return meshKey.publicKey();
+    }
+
+    /**
+     * Registers a peer learnt from a scanned QR code. It becomes reachable when its signed
+     * ANNOUNCE arrives; this phone announces itself straight away so the peer finds it quickly.
+     */
+    public void addKnownPeer(final String deviceId, final String name, final byte[] identityKey, final byte[] peerMeshKey) {
+        h.post(() -> {
+            MeshPeer existing = peers.get(deviceId);
+            if (existing == null) {
+                MeshPeer p = new MeshPeer(deviceId, name, identityKey, peerMeshKey);
+                p.lastSeen = 0;
+                p.hops = MeshPacket.MAX_TTL;
+                peers.put(deviceId, p);
+            } else if (Arrays.equals(existing.identityKey, identityKey)) {
+                existing.meshKey = peerMeshKey;
+            }
+            if (running) broadcastAnnounce();
+            statusChanged();
+        });
+    }
+
     public void stop() {
         h.post(this::stopInternal);
     }
@@ -459,7 +484,8 @@ public final class BleMeshService {
                     "message for this phone from unannounced sender " + p.senderId);
         }
 
-        if (MeshRouter.shouldRelay(p, me)) {
+        // Only relay packets whose signature was verified, so unverifiable traffic cannot be flooded.
+        if (Boolean.TRUE.equals(valid) && MeshRouter.shouldRelay(p, me)) {
             broadcast(p.withTtl(p.ttl - 1), from);
         }
     }
@@ -487,7 +513,8 @@ public final class BleMeshService {
         String me = identity.deviceId();
         long now = System.currentTimeMillis();
         MeshPeer known = peers.get(p.senderId);
-        if (known != null) {
+        boolean neverSeen = known == null || known.lastSeen == 0;
+        if (known != null && Arrays.equals(known.identityKey, identityKey)) {
             known.lastSeen = now;
             known.hops = p.hops();
         }
@@ -496,8 +523,13 @@ public final class BleMeshService {
                 case MeshPacket.TYPE_ANNOUNCE: {
                     MeshPayloads.Announce a = MeshPayloads.parseAnnounce(p.payload);
                     String name = a.name.trim().isEmpty() ? "Unknown device" : a.name.trim();
-                    boolean isNew = known == null;
-                    MeshPeer peer = isNew ? new MeshPeer(p.senderId, name, identityKey, a.meshKey) : known;
+                    if (known != null && !Arrays.equals(known.identityKey, identityKey)) {
+                        repo.logSecurityEvent(knownDevice(p.senderId), "MESH_PEER", "REJECTED",
+                                "announced identity key differs from the one already known for " + p.senderId);
+                        return;
+                    }
+                    boolean isNew = neverSeen;
+                    MeshPeer peer = known == null ? new MeshPeer(p.senderId, name, identityKey, a.meshKey) : known;
                     peer.name = name;
                     peer.meshKey = a.meshKey;
                     peer.lastSeen = now;

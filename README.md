@@ -11,6 +11,20 @@ It has **two transports**:
 
 A ready-to-install debug build is in [`apk/ENCRYNX-debug.apk`](apk/ENCRYNX-debug.apk) (Android 8.0+). Open it on the phone, allow **Install unknown apps**, and tap **Install anyway** if Play Protect warns about a test build.
 
+## Quick start: chat with a person (no pairing)
+
+1. Install the app on both phones and open it. Allow the Bluetooth permissions.
+2. On both phones, tap **Chat with a person**. Nearby ENCRYNX phones appear automatically.
+3. Tap the other person's name to open an end-to-end encrypted chat.
+
+### Connect with QR code
+
+1. On both phones, tap **Connect with QR code**. Each phone shows its own QR code.
+2. On one phone, tap **Scan the other phone's QR** and point the camera at the other screen.
+3. The chat opens straight away. The scanned person is saved as **verified ✓**, because scanning in person checks their identity key directly (the same idea as comparing fingerprints).
+
+A QR code contains only public information: the device ID, the name and two public keys. The scanner rejects any QR code whose device ID does not match its key.
+
 ## Requirements
 
 - Android Studio (Koala or newer) with **JDK 17** (bundled with Android Studio)
@@ -54,7 +68,7 @@ Tap any message to open **Message Details**. It shows the ID, sender, receiver, 
 | Packet format | Compact binary: version, type, TTL, timestamp, 8-byte packet ID, sender ID, recipient ID (or broadcast), payload, ECDSA signature. `MeshPacket` |
 | Fragmentation | Packets are split to the negotiated BLE MTU (down to the 23-byte minimum) and reassembled per link. `Fragmenter` |
 | Routing | Controlled flood: each phone relays each packet once to all other links while TTL > 1. Duplicate packet IDs are suppressed, which also prevents loops. `MeshRouter` |
-| Authenticity | Every packet is signed by the origin's Android Keystore identity key. The signature excludes the TTL, so relays can decrement it but cannot change anything else. Packets with invalid signatures are dropped, logged and **not relayed**. |
+| Authenticity | Every packet is signed by the origin's Android Keystore identity key. The signature excludes the TTL, so relays can decrement it but cannot change anything else. Only packets whose signature has been verified are relayed. Packets with invalid signatures are dropped and logged. |
 | Peer discovery | Signed ANNOUNCE packets every 20 s carry the name, identity key and mesh encryption key. The Device ID must equal SHA-256(identity key). |
 | DM privacy | End-to-end encryption to the recipient's mesh key: ephemeral ECDH P-256 → HKDF-SHA256 → AES-256-GCM, with the packet header bound as associated data. Relaying phones carry only ciphertext. `MeshCrypto` |
 | Replay protection | Packets older than 15 minutes or more than 5 minutes in the future are rejected. Packet IDs are remembered for 20 minutes, which is longer than that window. Message IDs are unique in SQLite. |
@@ -96,7 +110,7 @@ Only established platform cryptography is used (ECDSA, ECDH, HKDF/HMAC-SHA256, A
 
 ## Tests
 
-- `./gradlew test` runs **28 JVM unit tests**. `MeshCoreTest` (13 tests) covers packet encode/decode, signatures surviving relays but breaking on tampering or redirection, fragmentation at the minimum MTU (including out-of-order and duplicate chunks), duplicate/stale/future/own-packet routing verdicts, TTL relay rules, DM encryption that relays cannot decrypt, and ciphertext bound to its header. `SecurityModuleTest` (15 tests) covers the round trip in both directions, tamper rejection, altered-sequence rejection, replay and reordering rejection, reflection rejection, an eavesdropper being unable to decrypt, handshake signature binding, ID/fingerprint derivation, ledger tamper detection and timestamps.
+- `./gradlew test` runs **32 JVM unit tests**. `QrIdentityTest` (4 tests) covers QR encode/decode, size limits, and rejection of forged or foreign QR codes. `MeshCoreTest` (13 tests) covers packet encode/decode, signatures surviving relays but breaking on tampering or redirection, fragmentation at the minimum MTU (including out-of-order and duplicate chunks), duplicate/stale/future/own-packet routing verdicts, TTL relay rules, DM encryption that relays cannot decrypt, and ciphertext bound to its header. `SecurityModuleTest` (15 tests) covers the round trip in both directions, tamper rejection, altered-sequence rejection, replay and reordering rejection, reflection rejection, an eavesdropper being unable to decrypt, handshake signature binding, ID/fingerprint derivation, ledger tamper detection and timestamps.
 - Bluetooth, Keystore and SQLite behaviour must be tested on **two real phones**. Record each run in a table like this:
 
 | # | Test | Expected | Result | Notes |

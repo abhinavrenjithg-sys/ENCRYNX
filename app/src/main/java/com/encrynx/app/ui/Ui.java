@@ -63,6 +63,36 @@ final class Ui {
         return true;
     }
 
+    /**
+     * Starts the BLE mesh, first asking for permission or for Bluetooth to be turned on if needed.
+     * Returns true if the mesh is running or starting; false if the user was asked for something
+     * (call again from onRequestPermissionsResult / onActivityResult).
+     */
+    static boolean ensureMesh(Activity a, com.encrynx.app.mesh.BleMeshService mesh) {
+        if (mesh == null) {
+            return false;
+        }
+        if (!hasBluetoothPermissions(a)) {
+            requestBluetoothPermissions(a);
+            return false;
+        }
+        android.bluetooth.BluetoothAdapter adapter = com.encrynx.app.EncrynxApp.get().chat().adapter();
+        if (adapter == null) {
+            android.widget.Toast.makeText(a, "This phone does not support Bluetooth.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            return false;
+        }
+        if (!adapter.isEnabled()) {
+            a.startActivityForResult(new android.content.Intent(
+                    android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE), REQ_ENABLE_BT);
+            return false;
+        }
+        if (!mesh.isRunning()) {
+            mesh.start();
+        }
+        return true;
+    }
+
     static void setDot(View dot, int colorRes) {
         GradientDrawable d = (GradientDrawable) dot.getBackground().mutate();
         d.setColor(dot.getContext().getColor(colorRes));

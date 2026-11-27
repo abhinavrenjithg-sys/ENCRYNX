@@ -75,9 +75,19 @@
         </LinearLayout>
 
         <Button
-            android:id="@+id/btn_discover"
+            android:id="@+id/btn_open_chat"
             style="@style/Encrynx.Button"
             android:layout_marginTop="16dp"
+            android:text="@string/btn_chat_person" />
+
+        <Button
+            android:id="@+id/btn_qr"
+            style="@style/Encrynx.Button"
+            android:text="@string/btn_qr_connect" />
+
+        <Button
+            android:id="@+id/btn_discover"
+            style="@style/Encrynx.Button"
             android:text="@string/btn_discover" />
 
         <Button
@@ -89,11 +99,6 @@
             android:id="@+id/btn_discoverable"
             style="@style/Encrynx.Button"
             android:text="@string/btn_discoverable" />
-
-        <Button
-            android:id="@+id/btn_open_chat"
-            style="@style/Encrynx.Button"
-            android:text="@string/btn_open_chat" />
 
         <Button
             android:id="@+id/btn_security"

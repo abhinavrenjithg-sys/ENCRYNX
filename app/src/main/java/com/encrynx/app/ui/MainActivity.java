@@ -70,12 +70,10 @@ public class MainActivity extends Activity implements BluetoothChatService.Liste
         findViewById(R.id.btn_discoverable).setOnClickListener(v -> makeDiscoverable());
         findViewById(R.id.btn_mesh).setOnClickListener(v ->
                 startActivity(new Intent(this, MeshActivity.class)));
-        btnOpenChat.setOnClickListener(v -> {
-            BluetoothChatService.PeerInfo p = chat.getPeer();
-            if (p != null) {
-                openChat(p.deviceId);
-            }
-        });
+        // Always available: finds people nearby over the mesh, no pairing needed.
+        btnOpenChat.setOnClickListener(v -> startActivity(new Intent(this, PeopleActivity.class)));
+        findViewById(R.id.btn_qr).setOnClickListener(v ->
+                startActivity(new Intent(this, QrConnectActivity.class)));
         findViewById(R.id.btn_security).setOnClickListener(v ->
                 startActivity(new Intent(this, SecurityActivity.class)));
 
@@ -143,7 +141,6 @@ public class MainActivity extends Activity implements BluetoothChatService.Liste
         BluetoothChatService.PeerInfo p = chat.getPeer();
         connState.setText(Ui.stateLabel(s, p == null ? "" : p.name));
         Ui.setDot(connDot, Ui.stateColor(s));
-        btnOpenChat.setEnabled(p != null);
 
         knownList.removeAllViews();
         List<PeerDevice> peers = app.repository().listPeers();
@@ -158,7 +155,14 @@ public class MainActivity extends Activity implements BluetoothChatService.Liste
                     + (verified ? "  ·  verified" : "  ·  not verified")
                     + (connected ? "  ·  connected" : "  ·  last seen " + Ui.dateTime(d.lastSeen));
             ((TextView) row.findViewById(R.id.known_detail)).setText(detail);
-            row.setOnClickListener(v -> openChat(d.deviceId));
+            row.setOnClickListener(v -> {
+                if (chat.isConnectedTo(d.deviceId)) {
+                    openChat(d.deviceId);
+                } else {
+                    startActivity(new Intent(this, MeshChatActivity.class)
+                            .putExtra(MeshChatActivity.EXTRA_CONVERSATION_ID, d.deviceId));
+                }
+            });
             knownList.addView(row);
         }
     }

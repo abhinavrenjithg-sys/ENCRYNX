@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            style="@style/Encrynx.Card"
+            android:layout_marginTop="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/people_dot"
+                    style="@style/Encrynx.Dot" />
+
+                <TextView
+                    android:id="@+id/people_state"
+                    style="@style/Encrynx.Body"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/people_progress"
+                    style="?android:attr/progressBarStyleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/people_hint"
+                style="@style/Encrynx.Caption"
+                android:layout_marginTop="6dp"
+                android:text="@string/people_hint" />
+
+            <Button
+                android:id="@+id/btn_people_action"
+                style="@style/Encrynx.Button"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/Encrynx.SectionLabel"
+            android:text="@string/label_people_nearby" />
+
+        <TextView
+            android:id="@+id/people_empty"
+            style="@style/Encrynx.Caption"
+            android:layout_marginTop="8dp"
+            android:text="@string/people_empty" />
+
+        <LinearLayout
+            android:id="@+id/people_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/people_recent_label"
+            style="@style/Encrynx.SectionLabel"
+            android:text="@string/label_people_recent"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/people_recent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/btn_people_public"
+            style="@style/Encrynx.Button"
+            android:layout_marginTop="20dp"
+            android:text="@string/btn_public_room" />
+
+        <Button
+            android:id="@+id/btn_people_pair"
+            style="@style/Encrynx.Button"
+            android:text="@string/btn_people_pair" />
+    </LinearLayout>
+</ScrollView>

@@ -55,4 +55,16 @@
     <string name="mesh_peers_empty">No peers yet. Start the mesh on two or more phones and keep them within Bluetooth range. Phones out of direct range are reached through phones in between.</string>
     <string name="mesh_explainer">How it works: every phone advertises and scans over Bluetooth Low Energy and relays packets for others (up to 7 hops). Direct messages are end-to-end encrypted, so relaying phones carry only ciphertext. Public-room messages are signed but not encrypted. No pairing, no Internet.</string>
     <string name="mesh_public_warning">Public room: messages are signed but NOT encrypted. Anyone running ENCRYNX on the mesh can read them.</string>
+    <string name="title_people">Chat with a person</string>
+    <string name="title_qr">Connect with QR code</string>
+    <string name="btn_chat_person">Chat with a person</string>
+    <string name="btn_qr_connect">Connect with QR code</string>
+    <string name="btn_scan_qr">Scan the other phone\'s QR</string>
+    <string name="btn_people_pair">Pair with Bluetooth instead (direct mode)</string>
+    <string name="label_people_nearby">PEOPLE NEARBY</string>
+    <string name="label_people_recent">PREVIOUS CHATS</string>
+    <string name="label_my_qr">MY QR CODE</string>
+    <string name="people_hint">Open ENCRYNX on the other phone too. Nearby phones appear here automatically — no pairing needed. Tap a name to chat.</string>
+    <string name="people_empty">Looking for people… Keep both phones close with Bluetooth on. Or use Connect with QR code.</string>
+    <string name="qr_hint">Show this code to the other person and scan theirs. Scanning connects you and verifies their identity in one step.</string>
 </resources>
