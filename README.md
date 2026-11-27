@@ -5,7 +5,7 @@ This Android Studio project is written in Java. It implements the design in the 
 It has **two transports**:
 
 1. **Direct mode**: Bluetooth Classic (RFCOMM) between two paired phones. This is the report's core prototype.
-2. **Mesh mode**: a Bluetooth Low Energy mesh where messages hop through nearby phones (up to 7 hops), with a public room and end-to-end encrypted direct messages. This is an extension inspired by the design of the open-source BitChat project. ENCRYNX contains **no BitChat code**; the mesh is an independent implementation with its own packet format and cryptography (see "Mesh mode" below).
+2. **Mesh mode**: a Bluetooth Low Energy mesh where messages hop through nearby phones (up to 7 hops), with a public room and end-to-end encrypted direct messages. The mesh has its own packet format and cryptography (see "Mesh mode" below).
 
 ## Download the app
 
@@ -61,7 +61,7 @@ Tap any message to open **Message Details**. It shows the ID, sender, receiver, 
 | Public room | **Signed but not encrypted.** The UI states this plainly. |
 | Storage | Same SQLite schema. `Message.transport` (`DIRECT`/`MESH`) and `Message.hop_count` were added in DB version 2 (with a migration). Public-room messages are addressed to the pseudo-device `FFFFFFFFFFFFFFFF`. |
 
-**Differences from BitChat:** BitChat uses the Noise XX handshake (Curve25519/ChaCha20-Poly1305) for forward-secret private sessions. ENCRYNX DMs instead use a one-shot ECIES-style construction with P-256 and AES-GCM. A new ephemeral key is used per message, but the recipient's static mesh key is long-lived, so mesh DMs **do not have full forward secrecy**. A compromised mesh key would expose past DMs. Direct (RFCOMM) mode *does* use fresh keys per connection. A Noise-based handshake is a sensible future upgrade.
+**Forward secrecy:** mesh DMs use a one-shot ECIES-style construction with P-256 and AES-GCM. A new ephemeral key is used per message, but the recipient's static mesh key is long-lived, so mesh DMs **do not have full forward secrecy**. A compromised mesh key would expose past DMs. Direct (RFCOMM) mode *does* use fresh keys per connection. A Noise-based handshake is a sensible future upgrade.
 
 ## How the code maps to the report
 
@@ -119,6 +119,6 @@ Only established platform cryptography is used (ECDSA, ECDH, HKDF/HMAC-SHA256, A
 - The connection lives in the app process. If Android kills the app in the background, the link drops. A foreground service would fix this.
 - Direct mode supports one peer at a time. Mesh mode supports many peers, but each phone keeps at most 6 outgoing BLE connections.
 - The mesh is not optimised for battery: it scans continuously while running.
-- Mesh DMs lack full forward secrecy (see "Differences from BitChat").
+- Mesh DMs lack full forward secrecy (see "Forward secrecy" under Mesh mode).
 - Messages cannot be queued while disconnected.
 - The protocol and implementation have not had an independent security review or a full penetration test (see report §1.5).
