@@ -1,18 +1,178 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ENCRYNX – Secure Offline Messaging</title>
-    <meta name="description" content="ENCRYNX lets nearby Android phones exchange end-to-end encrypted messages over Bluetooth, with no Internet, SIM card or servers." />
-    <meta name="theme-color" content="#070b0a" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700&family=Instrument+Serif:ital@1&display=swap" />
-  </head>
-  <body class="bg-night">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ENCRYNX — Message without a network</title>
+  <meta name="description" content="ENCRYNX lets nearby Android phones message each other privately over Bluetooth — no SIM, no Wi-Fi, no servers. End-to-end encrypted.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+</head>
+<body>
+  <a class="skip" href="#features">Skip to content</a>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="hero" aria-labelledby="headline">
+      <canvas id="dots" aria-hidden="true"></canvas>
+
+      <nav aria-label="Main navigation">
+        <a class="brand" href="./" aria-label="ENCRYNX home">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+          ENCRYNX
+        </a>
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#how">How it works</a>
+        <a class="nav-link" href="#security">Security</a>
+        <a class="nav-link" href="#roadmap">Roadmap</a>
+        <a class="nav-link" href="#team">Team</a>
+        <a class="pill sign-in" data-apk href="#download">Download</a>
+      </nav>
+
+      <div class="copy">
+        <p class="eyebrow">Offline · Encrypted · Peer-to-peer</p>
+        <h1 id="headline"><span>Message without</span> a network.</h1>
+        <p class="sub">Nearby phones find each other over Bluetooth and talk privately. No SIM, no Wi-Fi, no servers.</p>
+        <div class="actions">
+          <div class="cta"><a class="pill" data-apk href="#download">Download the app</a></div>
+          <a class="ghost" data-github href="#">View on GitHub →</a>
+        </div>
+      </div>
+
+      <div class="logos" role="group" aria-label="Built on">
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1l6 5-4.5 4L15 14l-6 5v-7.5L5.3 15 4 13.7 8.6 10 4 6.3 5.3 5 9 8.5zM11 5.3v3l1.8-1.5zm0 6.4v3l1.8-1.5z"/></svg>Bluetooth RFCOMM</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5a2 2 0 110 4 2 2 0 010-4zM3 13.5a2 2 0 110 4 2 2 0 010-4zm14 0a2 2 0 110 4 2 2 0 010-4zM9.3 5.3h1.4l5.6 8.6-1.2.8-5.1-7.8-5.1 7.8-1.2-.8zM5 15h10v1.4H5z"/></svg>BLE Mesh</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M5 8V6a5 5 0 0110 0v2h1v11H4V8zm2 0h6V6a3 3 0 00-6 0zm3 4a1.5 1.5 0 00-.8 2.8V17h1.6v-2.2A1.5 1.5 0 0010 12z"/></svg>AES-256-GCM</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l8 3v5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V4zm-1 11.6l5.3-5.3-1.4-1.4L9 9.8 7.1 7.9 5.7 9.3z"/></svg>ECDSA P-256</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 2a5 5 0 014.8 6.4L19 15.6V19h-3.4v-2h-2v-2h-2l-1.5-1.5A5 5 0 117 2zm-1 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>Android Keystore</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5a3 3 0 014.2 0l.7.7-1.4 1.4-.7-.7a1 1 0 00-1.4 0L5.6 9.2a1 1 0 000 1.4l.7.7-1.4 1.4-.7-.7a3 3 0 010-4.2zm5 3.6l.7.7a3 3 0 010 4.2l-3.3 3.3a3 3 0 01-4.2 0l-.7-.7 1.4-1.4.7.7a1 1 0 001.4 0l3.3-3.3a1 1 0 000-1.4l-.7-.7z"/></svg>SHA-256 Ledger</span>
+      </div>
+    </section>
+
+    <!-- ============================== STATS ============================== -->
+    <section class="band stats" aria-label="At a glance">
+      <div><strong>0</strong><span>internet, SIM or accounts needed</span></div>
+      <div><strong>AES-256</strong><span>authenticated encryption on every message</span></div>
+      <div><strong>7 hops</strong><span>mesh relay range, phone to phone</span></div>
+      <div><strong>32 / 32</strong><span>automated security tests passing</span></div>
+    </section>
+
+    <!-- ============================== FEATURES ============================== -->
+    <section id="features" class="section" aria-labelledby="features-title">
+      <p class="kicker">Features</p>
+      <h2 id="features-title"><span>Three ways</span> to connect.</h2>
+      <div class="grid three">
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2h8a2 2 0 012 2v16a2 2 0 01-2 2H8a2 2 0 01-2-2V4a2 2 0 012-2zm0 3v13h8V5z"/></svg></div>
+          <h3>Chat with a person</h3>
+          <p>Open the app and nearby ENCRYNX phones simply appear. Tap a name to start an end-to-end encrypted chat — no pairing.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z"/></svg></div>
+          <h3>Connect with QR code</h3>
+          <p>Scan the other phone’s code. It connects and verifies their identity key in person, in one step.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 110 6 3 3 0 010-6zM4 16a3 3 0 110 6 3 3 0 010-6zm16 0a3 3 0 110 6 3 3 0 010-6zM11 7.5h2l6.2 9.5-1.7 1.1L12 9.7l-5.5 8.4L4.8 17z"/></svg></div>
+          <h3>Mesh network</h3>
+          <p>Out of range? Messages hop through other phones, up to 7 hops. Relaying phones carry only ciphertext.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================== HOW IT WORKS ============================== -->
+    <section id="how" class="section tint" aria-labelledby="how-title">
+      <p class="kicker">How it works</p>
+      <h2 id="how-title"><span>How a message</span> travels.</h2>
+      <ol class="steps">
+        <li><b>1</b><h3>Connect</h3><p>Phone A finds B over Bluetooth and opens a link.</p></li>
+        <li><b>2</b><h3>Handshake</h3><p>Signed HELLO messages prove each phone’s identity.</p></li>
+        <li><b>3</b><h3>Derive keys</h3><p>ECDH and HKDF create fresh session keys.</p></li>
+        <li><b>4</b><h3>Encrypt</h3><p>AES-256-GCM with a random nonce and a rising sequence number.</p></li>
+        <li><b>5</b><h3>Verify &amp; reply</h3><p>B checks it, shows it and sends an encrypted receipt.</p></li>
+      </ol>
+      <p class="note">Tampered or replayed messages are dropped before they are shown, and recorded in the security ledger.</p>
+    </section>
+
+    <!-- ============================== SECURITY ============================== -->
+    <section id="security" class="section" aria-labelledby="security-title">
+      <p class="kicker">Security</p>
+      <h2 id="security-title"><span>No home-made</span> cryptography.</h2>
+      <div class="grid two">
+        <div class="row"><h3>Device identity</h3><p>An EC P-256 key generated inside the Android Keystore. The private key never leaves it.</p></div>
+        <div class="row"><h3>Signed handshake</h3><p>An ECDSA signature binds each identity to a fresh ECDH key, so no one can sit in the middle.</p></div>
+        <div class="row"><h3>Encryption</h3><p>AES-256-GCM on every message, and messages are stored encrypted on the phone too.</p></div>
+        <div class="row"><h3>Replay protection</h3><p>Every message carries a sequence number that must keep increasing.</p></div>
+        <div class="row"><h3>Fingerprints</h3><p>Compare a short fingerprint, or scan a QR code, to be sure who you are talking to.</p></div>
+        <div class="row"><h3>Tamper-evident ledger</h3><p>Security events are chained with SHA-256. Editing any entry breaks the chain.</p></div>
+      </div>
+    </section>
+
+    <!-- ============================== ROADMAP ============================== -->
+    <section id="roadmap" class="section tint" aria-labelledby="roadmap-title">
+      <p class="kicker">Roadmap</p>
+      <h2 id="roadmap-title"><span>What’s</span> coming next.</h2>
+      <p class="lead">These features are built and now being tested on real phones. They are not in the public download yet.</p>
+      <div class="grid three">
+        <article class="card"><span class="tag">In testing</span><h3>Photos &amp; voice notes</h3><p>Send encrypted photos and voice notes of up to a minute, checked for tampering and stored encrypted.</p></article>
+        <article class="card"><span class="tag">In testing</span><h3>Group chats</h3><p>Up to 8 people over the mesh, with each member getting their own encrypted copy.</p></article>
+        <article class="card"><span class="tag">In testing</span><h3>Rooms with a code</h3><p>Create a room, share the 4-digit code, and everyone nearby can join — perfect for a class or an event.</p></article>
+        <article class="card"><span class="tag">In testing</span><h3>Invite links</h3><p>Send a link over any chat app. Tapping it adds you to their ENCRYNX contacts.</p></article>
+        <article class="card"><span class="tag">In testing</span><h3>Notifications</h3><p>Know when a message arrives, with the text hidden on the lock screen.</p></article>
+        <article class="card"><span class="tag">In testing</span><h3>Battery saver</h3><p>The mesh scans less often when the app is idle in the background.</p></article>
+      </div>
+      <div class="timeline">
+        <div><b>Jan – Mar 2027</b><span>Two-phone testing, photos, voice, groups</span></div>
+        <div><b>Apr – Jun 2027</b><span>Wi-Fi Direct for range, security review</span></div>
+        <div><b>Jul – Dec 2027</b><span>Play Store beta and a campus pilot</span></div>
+      </div>
+    </section>
+
+    <!-- ============================== TEAM ============================== -->
+    <section id="team" class="section" aria-labelledby="team-title">
+      <p class="kicker">Team</p>
+      <h2 id="team-title"><span>Built by</span> five students.</h2>
+      <p class="lead">CAP205 Next Gen Computing Project, Lovely Professional University — Section D1P2513, Group 1.</p>
+      <ul class="team">
+        <li><i>JJ</i><b>Joel Jacob</b><span>Cybersecurity &amp; QA Lead</span></li>
+        <li><i>RS</i><b>Rishabh Saini</b><span>Android &amp; Integration Lead</span></li>
+        <li><i>VK</i><b>Vaishnavi Kaushik</b><span>Bluetooth Networking Lead</span></li>
+        <li><i>AR</i><b>Abhinav R</b><span>Lead Android Developer (Database &amp; UI)</span></li>
+        <li><i>YS</i><b>Yash Soni</b><span>Research &amp; Documentation Lead</span></li>
+      </ul>
+    </section>
+
+    <!-- ============================== DOCS ============================== -->
+    <section class="section tint" aria-labelledby="docs-title">
+      <p class="kicker">Documentation</p>
+      <h2 id="docs-title"><span>Read</span> the details.</h2>
+      <div class="docs">
+        <a data-doc="docs/SRS.md" href="#">IEEE SRS<span>Requirements, behaviour and validation →</span></a>
+        <a data-doc="docs/TEST_REPORT.md" href="#">Test report<span>Test cases and bug sheet →</span></a>
+        <a data-doc="SECURITY.md" href="#">Security policy<span>How to report a problem →</span></a>
+        <a data-doc="LICENSE" href="#">MIT License<span>Free and open source →</span></a>
+      </div>
+    </section>
+
+    <!-- ============================== FINAL CTA ============================== -->
+    <section id="download" class="final" aria-labelledby="final-title">
+      <h2 id="final-title"><span>Stay connected</span> when nothing else is.</h2>
+      <p>Android 8.0 or newer. Install on two phones, turn on Bluetooth, and say hello.</p>
+      <div class="actions">
+        <div class="cta"><a class="pill" data-apk href="#">Download APK</a></div>
+        <a class="ghost" data-github href="#">Source code →</a>
+      </div>
+      <p class="small">Not on the Play Store yet, so Android may ask you to allow the install.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>© 2026 ENCRYNX team · MIT License</span>
+    <span>CAP205 · Lovely Professional University</span>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
