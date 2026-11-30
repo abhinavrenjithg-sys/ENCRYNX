@@ -144,3 +144,9 @@ Only established platform cryptography is used (ECDSA, ECDH, HKDF/HMAC-SHA256, A
 - Mesh DMs lack full forward secrecy (see "Forward secrecy" under Mesh mode).
 - Messages cannot be queued while disconnected.
 - The protocol and implementation have not had an independent security review or a full penetration test (see report §1.5).
+
+## License
+
+ENCRYNX is released under the [MIT License](LICENSE).
+
+It uses third-party libraries under their own licenses: ZXing (`com.google.zxing:core`, `com.journeyapps:zxing-android-embedded`) under the Apache License 2.0, and AndroidX Core under the Apache License 2.0.
