@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ENCRYNX for Windows — your laptop, in the chat</title>
+  <meta name="description" content="ENCRYNX for Windows: chat with phones and other PCs over Bluetooth, offline and end-to-end encrypted.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+</head>
+<body data-scene="windows">
+  <main>
+    <section class="hero" aria-labelledby="headline">
+      <canvas id="dots" aria-hidden="true"></canvas>
+      <nav aria-label="Main navigation">
+        <a class="brand" href="/" aria-label="ENCRYNX home">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+          ENCRYNX
+        </a>
+        <a class="nav-link" href="/">Android</a>
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#how">Get started</a>
+        <a class="nav-link" href="#security">Security</a>
+        <a class="pill sign-in" data-exe href="#download">Download</a>
+      </nav>
+      <div class="copy">
+        <p class="eyebrow">Windows · Offline · Encrypted</p>
+        <h1 id="headline"><span>Your laptop,</span> in the chat.</h1>
+        <p class="sub">ENCRYNX for Windows talks to phones and other PCs over Bluetooth. Same encryption, same rooms, no internet.</p>
+        <div class="actions">
+          <div class="cta"><a class="pill" data-exe href="#download">Download for Windows</a></div>
+          <a class="ghost" href="https://github.com/abhinavrenjithg-sys/ENCRYNX-laptop" target="_blank" rel="noopener">View on GitHub →</a>
+        </div>
+      </div>
+      <div class="logos" role="group" aria-label="Built on">
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M9 1l6 5-4.5 4L15 14l-6 5v-7.5L5.3 15 4 13.7 8.6 10 4 6.3 5.3 5 9 8.5zM11 5.3v3l1.8-1.5zm0 6.4v3l1.8-1.5z"/></svg>Bluetooth RFCOMM</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5a2 2 0 110 4 2 2 0 010-4zM3 13.5a2 2 0 110 4 2 2 0 010-4zm14 0a2 2 0 110 4 2 2 0 010-4zM9.3 5.3h1.4l5.6 8.6-1.2.8-5.1-7.8-5.1 7.8-1.2-.8zM5 15h10v1.4H5z"/></svg>BLE Mesh</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M5 8V6a5 5 0 0110 0v2h1v11H4V8zm2 0h6V6a3 3 0 00-6 0zm3 4a1.5 1.5 0 00-.8 2.8V17h1.6v-2.2A1.5 1.5 0 0010 12z"/></svg>AES-256-GCM</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l8 3v5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V4zm-1 11.6l5.3-5.3-1.4-1.4L9 9.8 7.1 7.9 5.7 9.3z"/></svg>ECDSA P-256</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 2a5 5 0 014.8 6.4L19 15.6V19h-3.4v-2h-2v-2h-2l-1.5-1.5A5 5 0 117 2zm-1 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/></svg>Windows DPAPI</span>
+        <span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5a3 3 0 014.2 0l.7.7-1.4 1.4-.7-.7a1 1 0 00-1.4 0L5.6 9.2a1 1 0 000 1.4l.7.7-1.4 1.4-.7-.7a3 3 0 010-4.2zm5 3.6l.7.7a3 3 0 010 4.2l-3.3 3.3a3 3 0 01-4.2 0l-.7-.7 1.4-1.4.7.7a1 1 0 001.4 0l3.3-3.3a1 1 0 000-1.4l-.7-.7z"/></svg>SHA-256 Ledger</span>
+      </div>
+    </section>
+
+    <section class="band stats" aria-label="At a glance">
+      <div><strong>Phone ↔ PC</strong><span>chat with the Android app over Bluetooth</span></div>
+      <div><strong>PC ↔ PC</strong><span>laptop to laptop, no network</span></div>
+      <div><strong>1 file</strong><span>ENCRYNX.exe, nothing to install</span></div>
+      <div><strong>AES-256</strong><span>on every message, photo and voice note</span></div>
+    </section>
+
+    <section id="features" class="section" aria-labelledby="features-title">
+      <p class="kicker">Features</p>
+      <h2 id="features-title"><span>Everything the phone does,</span> on a bigger screen.</h2>
+      <div class="grid three">
+        <article class="card"><h3>Direct chat</h3><p>Pair once in Windows Bluetooth settings, then Connect. The same signed handshake and AES-256-GCM as the Android app.</p></article>
+        <article class="card"><h3>Photos &amp; voice notes</h3><p>Send a photo from your PC or record a voice note. Files are hash-checked on arrival and stored encrypted.</p></article>
+        <article class="card"><h3>Rooms with a code</h3><p>Create or join a 4-digit room over Bluetooth LE and chat with phones nearby.</p></article>
+        <article class="card"><h3>QR &amp; invite links</h3><p>Show a QR for a phone to scan, or paste an invite or room link to add a contact or join a room.</p></article>
+        <article class="card"><h3>Copy, download, delete</h3><p>Copy a chat, download it as a text file, or delete a message or whole chat from this PC.</p></article>
+        <article class="card"><h3>Notifications</h3><p>The taskbar flashes and a banner shows who wrote, so you never miss a message.</p></article>
+      </div>
+    </section>
+
+    <section id="how" class="section tint" aria-labelledby="how-title">
+      <p class="kicker">Get started</p>
+      <h2 id="how-title"><span>Up and running</span> in a minute.</h2>
+      <ol class="steps">
+        <li><b>1</b><h3>Download</h3><p>Get ENCRYNX.exe and run it. Windows 10 (2004) or later.</p></li>
+        <li><b>2</b><h3>Pair</h3><p>Pair your phone or PC in Windows Bluetooth settings.</p></li>
+        <li><b>3</b><h3>Open both</h3><p>Open ENCRYNX on both devices. On Android, use direct mode.</p></li>
+        <li><b>4</b><h3>Connect</h3><p>Select Connect next to the device. The handshake runs automatically.</p></li>
+        <li><b>5</b><h3>Verify</h3><p>Compare fingerprints in Security to mark the contact verified.</p></li>
+      </ol>
+      <p class="note">If SmartScreen warns you, choose More info → Run anyway. The app isn't code-signed yet.</p>
+    </section>
+
+    <section id="security" class="section" aria-labelledby="security-title">
+      <p class="kicker">Security</p>
+      <h2 id="security-title"><span>Same protocol,</span> checked against Android.</h2>
+      <div class="grid three">
+        <article class="card"><h3>Tested against the phone</h3><p>The Windows code is checked against test vectors taken from the Android app, byte for byte.</p></article>
+        <article class="card"><h3>Encrypted at rest</h3><p>Your identity key, chats and files are protected with Windows DPAPI for your user account.</p></article>
+        <article class="card"><h3>Replay &amp; tamper checks</h3><p>Bad or repeated frames are dropped before they are shown and recorded in the security log.</p></article>
+      </div>
+    </section>
+
+    <section id="download" class="final" aria-labelledby="final-title">
+      <h2 id="final-title"><span>Bring your laptop</span> into the conversation.</h2>
+      <p>One file, no installer. Works with the ENCRYNX Android app.</p>
+      <div class="actions">
+        <div class="cta"><a class="pill" data-exe href="#">Download ENCRYNX.exe</a></div>
+        <a class="ghost" href="/">Get the Android app →</a>
+      </div>
+      <p class="small">Built automatically from the source on GitHub.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>© 2026 ENCRYNX team · MIT License</span>
+    <span>CAP205 · Lovely Professional University</span>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

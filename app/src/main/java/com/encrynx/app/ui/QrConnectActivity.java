@@ -16,6 +16,7 @@ import com.encrynx.app.security.IdentityCrypto;
 import com.encrynx.app.security.IdentityManager;
 import com.encrynx.app.security.InviteLink;
 import com.encrynx.app.security.QrIdentity;
+import com.encrynx.app.security.RoomLink;
 import com.google.zxing.BarcodeFormat;
 import com.journeyapps.barcodescanner.BarcodeEncoder;
 import com.journeyapps.barcodescanner.CaptureActivity;
@@ -26,6 +27,8 @@ import com.journeyapps.barcodescanner.CaptureActivity;
  * an end-to-end encrypted chat. No Bluetooth pairing is needed.
  */
 public class QrConnectActivity extends Activity {
+
+    public static final String EXTRA_START_SCAN = "start_scan";
 
     private static final int REQ_SCAN = 61;
     private static final int REQ_CAMERA = 62;
@@ -66,6 +69,9 @@ public class QrConnectActivity extends Activity {
         // Start the mesh now, so the other phone can reach this one as soon as it scans.
         Ui.ensureMesh(this, mesh);
         handleLinkIntent(getIntent());
+        if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_START_SCAN, false)) {
+            startScan();
+        }
     }
 
     @Override
@@ -110,6 +116,12 @@ public class QrConnectActivity extends Activity {
     }
 
     private void onInviteText(String text) {
+        String room = RoomLink.extract(text);
+        if (room != null && text != null && text.contains("room")) {
+            RoomDialogs.joinAndOpen(this, room);
+            finish();
+            return;
+        }
         try {
             addPeer(InviteLink.extract(text), false);
         } catch (IllegalArgumentException e) {
@@ -152,7 +164,20 @@ public class QrConnectActivity extends Activity {
     }
 
     private void onScanned(String text) {
-        addPeer(text, true);
+        String room = RoomLink.extract(text);
+        if (room != null) {
+            RoomDialogs.joinAndOpen(this, room);
+            finish();
+            return;
+        }
+        // A QR can hold the identity card itself, or an invite link (the Windows app shows either).
+        String card = text;
+        try {
+            card = InviteLink.extract(text);
+        } catch (IllegalArgumentException notALink) {
+            // plain card
+        }
+        addPeer(card, true);
     }
 
     /**

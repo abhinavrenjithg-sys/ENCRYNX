@@ -101,8 +101,18 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
         list.setOnItemClickListener((parent, view, position, id) ->
                 startActivity(new Intent(this, MessageDetailsActivity.class)
                         .putExtra(MessageDetailsActivity.EXTRA_MESSAGE_ID, messages.get(position).messageId)));
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            ChatTools.messageMenu(this, repo, messages.get(position), this::reload);
+            return true;
+        });
         btnSend.setOnClickListener(v -> send());
         mesh.addListener(this);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        ChatTools.onExportResult(this, requestCode, resultCode, data, repo, conversationId, String.valueOf(getTitle()));
     }
 
     @Override
@@ -287,8 +297,11 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
+        menu.add(0, 11, 10, "Copy chat");
+        menu.add(0, 12, 11, "Download chat");
+        menu.add(0, 13, 12, "Delete chat");
         if (roomCode != null) {
-            menu.add(0, 3, 0, "Share room code");
+            menu.add(0, 3, 0, "Room QR & invite link");
             menu.add(0, 4, 0, "Leave room");
         } else if (group != null) {
             menu.add(0, 2, 0, "Group members");
@@ -303,10 +316,17 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
         if (item.getItemId() == android.R.id.home) {
             finish();
             return true;
+        } else if (item.getItemId() == 11) {
+            ChatTools.copyChat(this, repo, conversationId, String.valueOf(getTitle()));
+            return true;
+        } else if (item.getItemId() == 12) {
+            ChatTools.startExport(this, repo, conversationId, String.valueOf(getTitle()));
+            return true;
+        } else if (item.getItemId() == 13) {
+            ChatTools.confirmDeleteChat(this, repo, conversationId, String.valueOf(getTitle()), this::reload);
+            return true;
         } else if (item.getItemId() == 3) {
-            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, "Join my ENCRYNX room: open ENCRYNX → Chat with a person → Join room → "
-                            + roomCode), "Share room code"));
+            RoomDialogs.showRoomInvite(this, roomCode, "Room " + roomCode, null);
             return true;
         } else if (item.getItemId() == 4) {
             app.rooms().leave(roomCode);

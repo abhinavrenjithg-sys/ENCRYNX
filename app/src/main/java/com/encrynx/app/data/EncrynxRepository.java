@@ -264,6 +264,42 @@ public final class EncrynxRepository {
         return out;
     }
 
+    /**
+     * Deletes messages from this phone only (the other device keeps its copy). The deletion
+     * itself is recorded in the security ledger, without any message content.
+     *
+     * @return the ids that were deleted, so the caller can remove their photo or voice files
+     */
+    public synchronized List<String> deleteMessages(List<String> messageIds, String reason) {
+        List<String> deleted = new ArrayList<>();
+        SQLiteDatabase db = helper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            for (String id : messageIds) {
+                db.delete("MessageStatus", "message_id = ?", new String[]{id});
+                if (db.delete("Message", "message_id = ?", new String[]{id}) > 0) {
+                    deleted.add(id);
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        if (!deleted.isEmpty()) {
+            logSecurityEvent(null, "MESSAGES_DELETED", "OK", reason + " count=" + deleted.size());
+        }
+        return deleted;
+    }
+
+    /** Deletes a whole conversation (direct chat, room or group) from this phone. */
+    public synchronized List<String> deleteConversation(String peerId) {
+        List<String> ids = new ArrayList<>();
+        for (MessageRecord m : getConversation(peerId)) {
+            ids.add(m.messageId);
+        }
+        return deleteMessages(ids, "conversation");
+    }
+
     public synchronized MessageRecord getMessage(String messageId) {
         try (Cursor c = helper.getReadableDatabase().rawQuery(MESSAGE_SELECT + " WHERE m.message_id = ?",
                 new String[]{messageId})) {

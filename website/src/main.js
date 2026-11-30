@@ -3,6 +3,22 @@ import "./style.css";
 // ------------------------------------------------------------------ links
 const GITHUB = "https://github.com/abhinavrenjithg-sys/ENCRYNX";
 const APK = `${GITHUB}/raw/main/apk/ENCRYNX.apk`;
+const EXE = "https://github.com/abhinavrenjithg-sys/ENCRYNX-laptop/releases/download/latest/ENCRYNX.exe";
+document.querySelectorAll("[data-exe]").forEach((a) => (a.href = EXE));
+
+// Opened from an invite or room link in a browser: offer to open it in the app.
+{
+  const m = location.pathname.match(/^\/(join|room)/);
+  if (m && location.hash.length > 1) {
+    const app = `encrynx://${m[1]}/${location.hash.slice(1)}`;
+    const bar = document.createElement("div");
+    bar.className = "link-banner";
+    bar.innerHTML = `<span>${m[1] === "room" ? "You were invited to an ENCRYNX room." : "Someone invited you to chat on ENCRYNX."}</span>
+      <a class="pill" href="${app}">Open in ENCRYNX</a>`;
+    document.body.prepend(bar);
+  }
+}
+
 document.querySelectorAll("[data-apk]").forEach((a) => (a.href = APK));
 document.querySelectorAll("[data-github]").forEach((a) => {
   a.href = GITHUB;
@@ -112,6 +128,47 @@ function drawPhone(c, cx, cy, h, tilt, left, t) {
   c.restore();
 }
 
+/** Draws a laptop (screen with chat bubbles, keyboard base) centred at (cx, cy). */
+function drawLaptop(c, cx, cy, h, tilt, t) {
+  const w = h * 1.25;
+  const sh = h * 0.72;
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(tilt);
+  c.fillStyle = "#000";
+  roundRect(c, -w / 2, -h / 2, w, sh, w * 0.04);
+  c.fill();
+  c.fillStyle = "#c4c4c4";
+  roundRect(c, -w / 2 + w * 0.04, -h / 2 + w * 0.04, w * 0.92, sh - w * 0.08, w * 0.02);
+  c.fill();
+  // sidebar + chat bubbles, like the Windows app
+  c.fillStyle = "#888";
+  roundRect(c, -w / 2 + w * 0.07, -h / 2 + w * 0.07, w * 0.22, sh - w * 0.14, w * 0.015);
+  c.fill();
+  const x0 = -w / 2 + w * 0.33;
+  const sw = w * 0.6;
+  const shown = Math.floor(((t / LOOP) * 8 + 1) % 6) + 1;
+  for (let k = 0; k < Math.min(4, shown); k++) {
+    const mine = k % 2 === 1;
+    const bw = sw * (0.4 + 0.2 * hash(k, 3));
+    c.fillStyle = mine ? "#222" : "#999";
+    roundRect(c, mine ? x0 + sw - bw : x0, -h / 2 + w * 0.09 + k * sh * 0.19, bw, sh * 0.12, sh * 0.05);
+    c.fill();
+  }
+  // base
+  c.fillStyle = "#000";
+  c.beginPath();
+  c.moveTo(-w / 2 - w * 0.06, -h / 2 + sh + h * 0.02);
+  c.lineTo(w / 2 + w * 0.06, -h / 2 + sh + h * 0.02);
+  c.lineTo(w / 2 + w * 0.12, -h / 2 + sh + h * 0.13);
+  c.lineTo(-w / 2 - w * 0.12, -h / 2 + sh + h * 0.13);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+const LAPTOP = document.body.dataset.scene === "windows";
+
 function render(seconds) {
   lastTime = ((seconds % LOOP) + LOOP) % LOOP;
   if (!grid) return;
@@ -128,7 +185,7 @@ function render(seconds) {
   const ph = Math.min(height * (portrait ? 0.21 : 0.44), width * (portrait ? 0.42 : 0.36));
   const cy = height * (portrait ? 0.63 : 0.58);
   const dip = height * (portrait ? 0.08 : 0.24);
-  const lx = width * (portrait ? 0.17 : 0.15) + 0.01 * width * Math.sin(a);
+  const lx = width * (portrait ? 0.2 : LAPTOP ? 0.16 : 0.15) + 0.01 * width * Math.sin(a);
   const rx = width * (portrait ? 0.83 : 0.85) - 0.01 * width * Math.sin(a);
   const bob = 0.012 * height;
 
@@ -172,7 +229,8 @@ function render(seconds) {
   }
   f.globalAlpha = 1;
 
-  drawPhone(f, lx, cy + bob * Math.sin(a), ph, -0.12 + 0.03 * Math.sin(a), true, t);
+  if (LAPTOP) drawLaptop(f, lx, cy + bob * Math.sin(a), ph * (portrait ? 0.62 : 0.7), -0.05 + 0.02 * Math.sin(a), t);
+  else drawPhone(f, lx, cy + bob * Math.sin(a), ph, -0.12 + 0.03 * Math.sin(a), true, t);
   drawPhone(f, rx, cy + bob * Math.sin(a + Math.PI), ph, 0.12 - 0.03 * Math.sin(a), false, t);
 
   const pixels = f.getImageData(0, 0, cols, rows).data;

@@ -129,8 +129,7 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, position, id) -> openMessage(messages.get(position)));
         list.setOnItemLongClickListener((parent, view, position, id) -> {
-            startActivity(new Intent(this, MessageDetailsActivity.class)
-                    .putExtra(MessageDetailsActivity.EXTRA_MESSAGE_ID, messages.get(position).messageId));
+            ChatTools.messageMenu(this, repo, messages.get(position), this::reload);
             return true;
         });
         btnSend.setOnClickListener(v -> send());
@@ -186,6 +185,9 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (ChatTools.onExportResult(this, requestCode, resultCode, data, repo, peerId, chatTitle())) {
+            return;
+        }
         if (requestCode != REQ_PICK_PHOTO || resultCode != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
@@ -334,6 +336,11 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
         }
     }
 
+    private String chatTitle() {
+        PeerDevice d = repo.getDevice(peerId);
+        return d != null ? d.deviceName : peerId;
+    }
+
     private void reload() {
         messages.clear();
         messages.addAll(repo.getConversation(peerId));
@@ -414,6 +421,15 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
             return true;
         } else if (id == R.id.action_security) {
             startActivity(new Intent(this, SecurityActivity.class).putExtra(SecurityActivity.EXTRA_PEER_ID, peerId));
+            return true;
+        } else if (id == R.id.action_copy_chat) {
+            ChatTools.copyChat(this, repo, peerId, chatTitle());
+            return true;
+        } else if (id == R.id.action_export_chat) {
+            ChatTools.startExport(this, repo, peerId, chatTitle());
+            return true;
+        } else if (id == R.id.action_delete_chat) {
+            ChatTools.confirmDeleteChat(this, repo, peerId, chatTitle(), this::reload);
             return true;
         } else if (id == R.id.action_disconnect) {
             chat.disconnect();
