@@ -10,6 +10,12 @@ public final class Models {
     public static final String BROADCAST_ID = "FFFFFFFFFFFFFFFF";
     public static final String TRANSPORT_DIRECT = "DIRECT";
     public static final String TRANSPORT_MESH = "MESH";
+    /** Group IDs start with this prefix so they never collide with 16-hex-digit device IDs. */
+    public static final String GROUP_PREFIX = "GRP";
+
+    public static boolean isGroupId(String id) {
+        return id != null && id.startsWith(GROUP_PREFIX);
+    }
 
     /** Delivery states stored in MessageStatus.delivery_state. */
     public static final class State {
@@ -80,10 +86,15 @@ public final class Models {
         public final String transport;
         /** Hops travelled (received mesh messages only), else 0. */
         public final int hopCount;
+        /** Null for text, else MediaTransfer.KIND_IMAGE or KIND_VOICE. */
+        public final String mediaKind;
+        /** Voice note length in ms, else 0. */
+        public final long mediaDurationMs;
 
         public MessageRecord(String messageId, String senderId, String receiverId, String text, String createdAt,
                              long sequenceNo, String deliveryState, String readAt, String statusUpdatedAt,
-                             boolean outgoing, String transport, int hopCount) {
+                             boolean outgoing, String transport, int hopCount, String mediaKind,
+                             long mediaDurationMs) {
             this.messageId = messageId;
             this.senderId = senderId;
             this.receiverId = receiverId;
@@ -96,6 +107,16 @@ public final class Models {
             this.outgoing = outgoing;
             this.transport = transport;
             this.hopCount = hopCount;
+            this.mediaKind = mediaKind;
+            this.mediaDurationMs = mediaDurationMs;
+        }
+
+        public boolean hasMedia() {
+            return mediaKind != null;
+        }
+
+        public boolean isGroup() {
+            return isGroupId(receiverId);
         }
 
         public boolean isMesh() {
@@ -104,6 +125,21 @@ public final class Models {
 
         public boolean isPublicRoom() {
             return BROADCAST_ID.equals(receiverId);
+        }
+    }
+
+    /** A mesh group chat: a name and its member device IDs (including this phone). */
+    public static final class ChatGroup {
+        public final String groupId;
+        public final String name;
+        public final java.util.List<String> members;
+        public final String createdBy;
+
+        public ChatGroup(String groupId, String name, java.util.List<String> members, String createdBy) {
+            this.groupId = groupId;
+            this.name = name;
+            this.members = java.util.Collections.unmodifiableList(new java.util.ArrayList<>(members));
+            this.createdBy = createdBy;
         }
     }
 

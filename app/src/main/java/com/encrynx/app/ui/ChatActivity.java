@@ -1,8 +1,15 @@
 package com.encrynx.app.ui;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.LruCache;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -10,6 +17,8 @@ import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -18,17 +27,24 @@ import com.encrynx.app.EncrynxApp;
 import com.encrynx.app.R;
 import com.encrynx.app.bluetooth.BluetoothChatService;
 import com.encrynx.app.bluetooth.BluetoothChatService.ConnectionState;
+import com.encrynx.app.bluetooth.MediaTransfer;
 import com.encrynx.app.data.EncrynxRepository;
 import com.encrynx.app.data.Models.MessageRecord;
 import com.encrynx.app.data.Models.PeerDevice;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Chat: connected peer, conversation, message input and Send, with connection and delivery
  * indicators. Navigation: Chat → Message Details; Chat → Security &amp; Identity; Disconnect / Back.
  * Without a live connection it shows the saved (decrypted locally) history read-only.
+ *
+ * <p>Phase 1: the photo button sends a compressed JPEG and the microphone button records a voice
+ * note (tap to start, tap again to send). Tap a photo to view it, tap a voice note to play it,
+ * long-press any message for its security details.</p>
  */
 public class ChatActivity extends Activity implements BluetoothChatService.Listener {
 
@@ -46,6 +62,31 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
     private ListView list;
     private EditText input;
     private Button btnSend;
+    private ImageButton btnAttach;
+    private ImageButton btnVoice;
+
+    private static final int REQ_PICK_PHOTO = 41;
+    private static final int REQ_MIC = 42;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final LruCache<String, Bitmap> thumbs = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return value.getByteCount();
+        }
+    };
+    private MediaHelper.VoiceRecorder recorder;
+    private final MediaHelper.VoicePlayer player = new MediaHelper.VoicePlayer();
+    private final Runnable recordTick = new Runnable() {
+        @Override
+        public void run() {
+            if (recorder != null && recorder.isRecording()) {
+                long s = recorder.elapsedMs() / 1000;
+                input.setHint("Recording… " + (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60) + "  ·  tap ■ to send");
+                ui.postDelayed(this, 500);
+            }
+        }
+    };
 
     private final List<MessageRecord> messages = new ArrayList<>();
     private MessagesAdapter adapter;
@@ -78,13 +119,23 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
         list = findViewById(R.id.message_list);
         input = findViewById(R.id.message_input);
         btnSend = findViewById(R.id.btn_send);
+        btnAttach = findViewById(R.id.btn_attach);
+        btnVoice = findViewById(R.id.btn_voice);
+        btnAttach.setVisibility(View.VISIBLE);
+        btnVoice.setVisibility(View.VISIBLE);
+        recorder = new MediaHelper.VoiceRecorder(this);
 
         adapter = new MessagesAdapter();
         list.setAdapter(adapter);
-        list.setOnItemClickListener((parent, view, position, id) ->
-                startActivity(new Intent(this, MessageDetailsActivity.class)
-                        .putExtra(MessageDetailsActivity.EXTRA_MESSAGE_ID, messages.get(position).messageId)));
+        list.setOnItemClickListener((parent, view, position, id) -> openMessage(messages.get(position)));
+        list.setOnItemLongClickListener((parent, view, position, id) -> {
+            startActivity(new Intent(this, MessageDetailsActivity.class)
+                    .putExtra(MessageDetailsActivity.EXTRA_MESSAGE_ID, messages.get(position).messageId));
+            return true;
+        });
         btnSend.setOnClickListener(v -> send());
+        btnAttach.setOnClickListener(v -> pickPhoto());
+        btnVoice.setOnClickListener(v -> toggleRecording());
 
         chat.addListener(this);
     }
@@ -101,6 +152,12 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
     @Override
     protected void onPause() {
         resumed = false;
+        if (recorder != null && recorder.isRecording()) {
+            recorder.cancel(); // never keep the microphone on in the background
+            recordingStopped();
+            Toast.makeText(this, "Recording cancelled.", Toast.LENGTH_SHORT).show();
+        }
+        player.stop();
         super.onPause();
     }
 
@@ -109,7 +166,155 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
         if (chat != null) {
             chat.removeListener(this);
         }
+        worker.shutdownNow();
         super.onDestroy();
+    }
+
+    // ------------------------------------------------------------------ photos & voice
+
+    private void pickPhoto() {
+        if (!chat.isConnectedTo(peerId)) {
+            Toast.makeText(this, "Not connected to this device.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(Intent.createChooser(i, "Choose a photo"), REQ_PICK_PHOTO);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PICK_PHOTO || resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        final Uri uri = data.getData();
+        Toast.makeText(this, "Preparing photo…", Toast.LENGTH_SHORT).show();
+        worker.execute(() -> {
+            try {
+                final byte[] jpeg = MediaHelper.compressPhoto(this, uri);
+                ui.post(() -> {
+                    if (chat.sendMedia(MediaTransfer.KIND_IMAGE, "image/jpeg", jpeg, 0) != null) {
+                        Toast.makeText(this, "Sending photo (" + (jpeg.length / 1024) + " KB, encrypted)…",
+                                Toast.LENGTH_SHORT).show();
+                        reload();
+                    }
+                });
+            } catch (Exception e) {
+                ui.post(() -> Toast.makeText(this, "This photo could not be sent.", Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void toggleRecording() {
+        if (recorder.isRecording()) {
+            finishRecording();
+            return;
+        }
+        if (!chat.isConnectedTo(peerId)) {
+            Toast.makeText(this, "Not connected to this device.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        player.stop();
+        try {
+            recorder.start(this, () -> ui.post(this::finishRecording));
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not start the microphone.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        btnVoice.setImageResource(R.drawable.ic_stop);
+        btnVoice.setContentDescription("Stop and send voice note");
+        input.setEnabled(false);
+        btnAttach.setEnabled(false);
+        ui.post(recordTick);
+    }
+
+    private void finishRecording() {
+        if (!recorder.isRecording()) {
+            return;
+        }
+        MediaHelper.VoiceRecorder.Result r = recorder.stop();
+        recordingStopped();
+        if (r == null) {
+            Toast.makeText(this, "Voice note too short — hold on a little longer.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (chat.sendMedia(MediaTransfer.KIND_VOICE, "audio/mp4", r.data, r.durationMs) != null) {
+            reload();
+        }
+    }
+
+    private void recordingStopped() {
+        ui.removeCallbacks(recordTick);
+        btnVoice.setImageResource(R.drawable.ic_mic);
+        btnVoice.setContentDescription("Record a voice note");
+        input.setHint(R.string.hint_message);
+        updateConnectionUi();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_MIC) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                toggleRecording();
+            } else {
+                Toast.makeText(this, "Microphone permission is needed for voice notes.", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private void openMessage(MessageRecord m) {
+        if (MediaTransfer.KIND_IMAGE.equals(m.mediaKind)) {
+            startActivity(new Intent(this, ImageViewActivity.class)
+                    .putExtra(ImageViewActivity.EXTRA_MESSAGE_ID, m.messageId));
+        } else if (MediaTransfer.KIND_VOICE.equals(m.mediaKind)) {
+            if (m.messageId.equals(player.playingId())) {
+                player.stop();
+                adapter.notifyDataSetChanged();
+                return;
+            }
+            try {
+                byte[] audio = app.media().load(m.messageId);
+                if (audio == null) {
+                    throw new IllegalStateException("missing");
+                }
+                player.play(m.messageId, audio, () -> ui.post(adapter::notifyDataSetChanged));
+                adapter.notifyDataSetChanged();
+            } catch (Exception e) {
+                Toast.makeText(this, "This voice note could not be played.", Toast.LENGTH_LONG).show();
+            }
+        } else {
+            startActivity(new Intent(this, MessageDetailsActivity.class)
+                    .putExtra(MessageDetailsActivity.EXTRA_MESSAGE_ID, m.messageId));
+        }
+    }
+
+    /** Decrypts and decodes a photo thumbnail off the main thread. */
+    private void bindThumb(final ImageView view, final String messageId) {
+        view.setTag(messageId);
+        Bitmap cached = thumbs.get(messageId);
+        if (cached != null) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        view.setImageDrawable(null);
+        worker.execute(() -> {
+            Bitmap b = null;
+            try {
+                byte[] jpeg = app.media().load(messageId);
+                if (jpeg != null) b = MediaHelper.decodeSampled(jpeg, 480);
+            } catch (Exception ignored) {
+            }
+            final Bitmap bmp = b;
+            ui.post(() -> {
+                if (bmp != null) thumbs.put(messageId, bmp);
+                if (messageId.equals(view.getTag())) view.setImageBitmap(bmp);
+            });
+        });
     }
 
     private void send() {
@@ -166,8 +371,13 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
                     ? "Connecting…" : "Not connected");
             Ui.setDot(dot, Ui.stateColor(s == ConnectionState.SECURE ? ConnectionState.NONE : s));
         }
-        input.setEnabled(connected);
-        btnSend.setEnabled(connected);
+        boolean recording = recorder != null && recorder.isRecording();
+        input.setEnabled(connected && !recording);
+        btnSend.setEnabled(connected && !recording);
+        btnAttach.setEnabled(connected && !recording);
+        btnVoice.setEnabled(connected);
+        btnAttach.setAlpha(connected ? 1f : 0.4f);
+        btnVoice.setAlpha(connected ? 1f : 0.4f);
 
         boolean verified = device != null && app.verifications().isVerified(peerId, device.publicKey);
         if (!connected) {
@@ -268,7 +478,21 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
                     m.outgoing ? R.layout.item_message_out : R.layout.item_message_in, parent, false);
             TextView text = v.findViewById(R.id.msg_text);
             TextView meta = v.findViewById(R.id.msg_meta);
-            text.setText(m.text != null ? m.text : "[Could not decrypt on this phone]");
+            ImageView image = v.findViewById(R.id.msg_image);
+            String body = m.text != null ? m.text : "[Could not decrypt on this phone]";
+            if (MediaTransfer.KIND_IMAGE.equals(m.mediaKind)) {
+                image.setVisibility(View.VISIBLE);
+                bindThumb(image, m.messageId);
+                body = "Photo · tap to view";
+            } else {
+                image.setVisibility(View.GONE);
+                image.setTag(null);
+                if (MediaTransfer.KIND_VOICE.equals(m.mediaKind)) {
+                    boolean playing = m.messageId.equals(player.playingId());
+                    body = (playing ? "■  Playing " : "▶  ") + MediaTransfer.label(m.mediaKind, m.mediaDurationMs);
+                }
+            }
+            text.setText(body);
             String time = Ui.time(m.createdAt);
             meta.setText(m.outgoing ? time + "  ·  " + Ui.deliveryLabel(m.deliveryState) : time);
             return v;

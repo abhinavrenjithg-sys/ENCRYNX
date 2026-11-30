@@ -79,9 +79,14 @@
             android:orientation="vertical" />
 
         <Button
-            android:id="@+id/btn_people_public"
+            android:id="@+id/btn_people_group"
             style="@style/Encrynx.Button"
             android:layout_marginTop="20dp"
+            android:text="@string/btn_new_group" />
+
+        <Button
+            android:id="@+id/btn_people_public"
+            style="@style/Encrynx.Button"
             android:text="@string/btn_public_room" />
 
         <Button

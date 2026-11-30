@@ -36,6 +36,8 @@ public final class MeshPacket {
     public static final byte TYPE_PUBLIC = 2;
     public static final byte TYPE_DM = 3;
     public static final byte TYPE_ACK = 4;
+    /** Phase 1: one member's copy of a group message (end-to-end encrypted to that member). */
+    public static final byte TYPE_GROUP = 5;
 
     public static final int MAX_TTL = 7;
     public static final int MAX_PAYLOAD = 8 * 1024;
@@ -173,7 +175,7 @@ public final class MeshPacket {
             if (in.available() != 0) {
                 throw new IllegalArgumentException("Trailing bytes");
             }
-            if (type < TYPE_ANNOUNCE || type > TYPE_ACK) {
+            if (type < TYPE_ANNOUNCE || type > TYPE_GROUP) {
                 throw new IllegalArgumentException("Unknown type " + type);
             }
             return new MeshPacket(type, ttl, ts, id, sender, recipient, payload, sig);

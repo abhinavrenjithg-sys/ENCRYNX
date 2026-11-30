@@ -144,6 +144,7 @@ public class MeshActivity extends Activity implements BleMeshService.Listener {
                 ? "Direct BLE links: " + links + "  ·  Peers reachable: " + peers.size()
                 + "\nAdvertising: " + (mesh.isAdvertising() ? "yes" : "no")
                 + "  ·  Scanning: " + (mesh.isScanning() ? "yes" : "no")
+                + "\nBattery mode: " + powerLabel(mesh.powerLevel())
                 : "Start the mesh to discover and relay for nearby ENCRYNX phones.");
         String issue = running ? mesh.advertiseProblem() : null;
         if (running && Build.VERSION.SDK_INT < Build.VERSION_CODES.S && links == 0) {
@@ -215,5 +216,16 @@ public class MeshActivity extends Activity implements BleMeshService.Listener {
     public void onMeshError(String message) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         refresh();
+    }
+
+    private static String powerLabel(com.encrynx.app.mesh.MeshPowerPolicy.Level level) {
+        switch (level) {
+            case ACTIVE:
+                return "full speed (app open)";
+            case BACKGROUND_BUSY:
+                return "low power (recent activity)";
+            default:
+                return "battery saver (idle in background)";
+        }
     }
 }

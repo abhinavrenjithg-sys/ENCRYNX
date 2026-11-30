@@ -105,4 +105,13 @@ public final class MeshCrypto {
         return Codec.sha256Framed(Codec.utf8("ENCRYNX-MESH-DM-v1"), Codec.utf8(header.senderId),
                 Codec.utf8(header.recipientId), header.packetId, Codec.utf8(Long.toString(header.timestamp)));
     }
+
+    /**
+     * Associated data for one member's copy of a group message. A different label from
+     * {@link #dmAad} so a group copy can never be replayed as a direct message (or the reverse).
+     */
+    public static byte[] groupAad(MeshPacket header) {
+        return Codec.sha256Framed(Codec.utf8("ENCRYNX-MESH-GROUP-v1"), Codec.utf8(header.senderId),
+                Codec.utf8(header.recipientId), header.packetId, Codec.utf8(Long.toString(header.timestamp)));
+    }
 }

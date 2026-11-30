@@ -29,8 +29,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Mesh conversation: either the public room ({@link Models#BROADCAST_ID}) or an end-to-end
- * encrypted direct conversation with one peer, delivered over the BLE mesh.
+ * Mesh conversation: the public room ({@link Models#BROADCAST_ID}), an end-to-end encrypted
+ * direct conversation with one peer, or (Phase 1) an end-to-end encrypted group chat, all
+ * delivered over the BLE mesh.
  */
 public class MeshChatActivity extends Activity implements BleMeshService.Listener {
 
@@ -41,6 +42,7 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
     private EncrynxRepository repo;
     private String conversationId;
     private boolean publicRoom;
+    private Models.ChatGroup group;
 
     private View dot;
     private TextView title;
@@ -67,6 +69,13 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
             return;
         }
         publicRoom = Models.BROADCAST_ID.equals(conversationId);
+        if (Models.isGroupId(conversationId)) {
+            group = repo.getGroup(conversationId);
+            if (group == null) {
+                finish();
+                return;
+            }
+        }
 
         setContentView(R.layout.activity_chat);
         if (getActionBar() != null) {
@@ -115,6 +124,7 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
     private boolean canSend() {
         if (!mesh.isRunning()) return false;
         if (publicRoom) return true;
+        if (group != null) return reachableMembers() > 0;
         MeshPeer p = mesh.reachablePeer(conversationId);
         return p != null && p.meshKey != null;
     }
@@ -123,12 +133,16 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
         String text = input.getText().toString().trim();
         if (text.isEmpty()) return;
         if (!canSend()) {
-            Toast.makeText(this, publicRoom ? "Start the mesh first." : "This peer is not reachable right now.",
+            Toast.makeText(this, publicRoom ? "Start the mesh first."
+                            : group != null ? "No group members are reachable right now."
+                            : "This peer is not reachable right now.",
                     Toast.LENGTH_SHORT).show();
             return;
         }
         if (publicRoom) {
             mesh.sendPublic(text);
+        } else if (group != null) {
+            mesh.sendGroup(group.groupId, text);
         } else {
             mesh.sendDirect(conversationId, text);
         }
@@ -150,6 +164,20 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
                     : mesh.isRunning() ? R.color.warn : R.color.idle);
             banner.setText(R.string.mesh_public_warning);
             banner.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (group != null) {
+            int reachable = reachableMembers();
+            title.setText("# " + group.name);
+            setTitle(group.name);
+            subtitle.setText(group.members.size() + " members · " + reachable + " reachable now · end-to-end encrypted");
+            Ui.setDot(dot, reachable > 0 ? R.color.ok : R.color.idle);
+            if (reachable == 0) {
+                banner.setText("No members reachable — showing saved history. Messages can be sent when a member is on the mesh.");
+                banner.setVisibility(View.VISIBLE);
+            } else {
+                banner.setVisibility(View.GONE);
+            }
             return;
         }
         PeerDevice device = repo.getDevice(conversationId);
@@ -193,6 +221,34 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
         }
     }
 
+    private int reachableMembers() {
+        if (group == null || !mesh.isRunning()) return 0;
+        int n = 0;
+        String me = app.identity().deviceId();
+        for (String m : group.members) {
+            if (m.equals(me)) continue;
+            MeshPeer p = mesh.reachablePeer(m);
+            if (p != null && p.meshKey != null) n++;
+        }
+        return n;
+    }
+
+    private void showMembers() {
+        String me = app.identity().deviceId();
+        StringBuilder sb = new StringBuilder();
+        for (String m : group.members) {
+            boolean reachable = !m.equals(me) && mesh.reachablePeer(m) != null;
+            sb.append(m.equals(me) ? "You" : senderName(m))
+                    .append(m.equals(me) ? "" : reachable ? "  · reachable" : "  · not reachable")
+                    .append('\n');
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Members of " + group.name)
+                .setMessage(sb.toString().trim())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
     private String senderName(String deviceId) {
         String n = names.get(deviceId);
         if (n == null) {
@@ -205,7 +261,9 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        if (!publicRoom) {
+        if (group != null) {
+            menu.add(0, 2, 0, "Group members");
+        } else if (!publicRoom) {
             menu.add(0, 1, 0, R.string.menu_security);
         }
         return true;
@@ -215,6 +273,9 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
             finish();
+            return true;
+        } else if (item.getItemId() == 2) {
+            showMembers();
             return true;
         } else if (item.getItemId() == 1) {
             startActivity(new Intent(this, SecurityActivity.class)
@@ -282,7 +343,7 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
             if (m.outgoing) {
                 meta = time + "  ·  " + Ui.deliveryLabel(m.deliveryState) + (m.isMesh() ? "" : route);
             } else {
-                meta = (publicRoom ? senderName(m.senderId) + "  ·  " : "") + time + route;
+                meta = (publicRoom || group != null ? senderName(m.senderId) + "  ·  " : "") + time + route;
             }
             ((TextView) v.findViewById(R.id.msg_meta)).setText(meta);
             return v;

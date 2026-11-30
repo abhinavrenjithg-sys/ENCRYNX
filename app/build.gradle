@@ -18,8 +18,8 @@ android {
         // Android 8.0+. Needed for java.util.Base64 and modern Android Keystore EC/AES support.
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.3.0-phase1"
     }
 
     signingConfigs {

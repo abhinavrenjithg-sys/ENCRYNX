@@ -16,6 +16,7 @@ import com.encrynx.app.data.Models;
 import com.encrynx.app.security.Codec;
 import com.encrynx.app.security.IdentityCrypto;
 import com.encrynx.app.security.IdentityManager;
+import com.encrynx.app.security.MediaVault;
 import com.encrynx.app.security.SecureSession;
 
 import org.json.JSONException;
@@ -27,7 +28,9 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
@@ -47,6 +50,10 @@ import java.util.concurrent.Executors;
  *   <li>Every later frame is a SEC envelope {seq, nonce, ciphertext}; the encrypted inner JSON is a
  *       MSG {id, text, ts} or an ACK {id, state}. Invalid or replayed frames are rejected and
  *       logged; untrusted plaintext is never displayed.</li>
+ *   <li>Photos and voice notes (Phase 1): MEDIA_START {id, kind, mime, size, chunks, sha, ts, dur}
+ *       followed by MEDIA_CHUNK {id, i, d} frames, each inside its own SEC envelope. The receiver
+ *       reassembles, checks the whole-file SHA-256, stores the file encrypted at rest and replies
+ *       with the usual DELIVERED ACK. See {@link MediaTransfer}.</li>
  * </ol>
  *
  * Permissions are checked by the screens before calling into this class.
@@ -97,6 +104,7 @@ public final class BluetoothChatService {
     private final Context context;
     private final IdentityManager identity;
     private final EncrynxRepository repo;
+    private final MediaVault media;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     /** All outgoing SEC frames go through one thread so sequence numbers hit the wire in order. */
@@ -108,10 +116,11 @@ public final class BluetoothChatService {
     private volatile ConnectionState state = ConnectionState.NONE;
     private volatile PeerInfo peer;
 
-    public BluetoothChatService(Context context, IdentityManager identity, EncrynxRepository repo) {
+    public BluetoothChatService(Context context, IdentityManager identity, EncrynxRepository repo, MediaVault media) {
         this.context = context.getApplicationContext();
         this.identity = identity;
         this.repo = repo;
+        this.media = media;
     }
 
     // ------------------------------------------------------------------ public API
@@ -217,6 +226,78 @@ public final class BluetoothChatService {
                 Log.w(TAG, "send failed", e);
                 repo.markFailed(id);
                 postError("Message could not be sent.");
+            }
+            postConversationChanged(p.deviceId);
+        });
+        return id;
+    }
+
+    /**
+     * Sends a photo (JPEG) or voice note (AAC in MP4). The file is saved encrypted on this phone
+     * first, then sent in encrypted chunks.
+     *
+     * @return the new message ID, or null if it could not be sent
+     */
+    public String sendMedia(final String kind, final String mime, final byte[] data, final long durationMs) {
+        final ConnectedThread t;
+        final PeerInfo p;
+        synchronized (this) {
+            t = connectedThread;
+            p = peer;
+        }
+        if (t == null || p == null || state != ConnectionState.SECURE) {
+            postError("Not connected to a verified ENCRYNX device.");
+            return null;
+        }
+        if (!MediaTransfer.isValidKind(kind) || !MediaTransfer.allowedMime(kind, mime)) {
+            postError("This file type cannot be sent.");
+            return null;
+        }
+        if (data.length == 0 || data.length > MediaTransfer.MAX_FILE_BYTES) {
+            postError("File is too large to send (max 1 MB).");
+            return null;
+        }
+        final String id = UUID.randomUUID().toString();
+        final String ts = Codec.nowIso();
+        try {
+            media.save(id, data);
+        } catch (Exception e) {
+            Log.w(TAG, "media save failed", e);
+            postError("Could not save the file on this phone, so it was not sent.");
+            return null;
+        }
+        if (!repo.storeOutgoing(id, p.deviceId, MediaTransfer.label(kind, durationMs), ts,
+                com.encrynx.app.data.Models.TRANSPORT_DIRECT, kind, durationMs)) {
+            media.delete(id);
+            postError("Could not save the message on this phone, so it was not sent.");
+            return null;
+        }
+        writer.execute(() -> {
+            try {
+                List<byte[]> chunks = MediaTransfer.split(data);
+                t.sendSecure(new JSONObject()
+                        .put("type", "MEDIA_START")
+                        .put("id", id)
+                        .put("kind", kind)
+                        .put("mime", mime)
+                        .put("size", data.length)
+                        .put("chunks", chunks.size())
+                        .put("sha", Codec.b64(Codec.sha256(data)))
+                        .put("ts", ts)
+                        .put("dur", durationMs));
+                SecureSession.Sealed last = null;
+                for (int i = 0; i < chunks.size(); i++) {
+                    last = t.sendSecure(new JSONObject()
+                            .put("type", "MEDIA_CHUNK")
+                            .put("id", id)
+                            .put("i", i)
+                            .put("d", Codec.b64(chunks.get(i))));
+                }
+                repo.markSent(id, last == null ? 0 : last.seq, Codec.sha256(data));
+            } catch (Exception e) {
+                Log.w(TAG, "media send failed", e);
+                repo.markFailed(id);
+                postError("The file could not be sent.");
             }
             postConversationChanged(p.deviceId);
         });
@@ -457,6 +538,8 @@ public final class BluetoothChatService {
         private DataOutputStream out;
         private SecureSession session;
         private PeerInfo remote;
+        /** Photos / voice notes being received on this link (at most a few at a time). */
+        private final Map<String, MediaTransfer.Incoming> incomingMedia = new HashMap<>();
         private volatile boolean cancelled;
 
         ConnectedThread(BluetoothSocket socket) {
@@ -625,8 +708,79 @@ public final class BluetoothChatService {
                 if (repo.applyAck(inner.getString("id"), peerId, inner.getString("state"))) {
                     postConversationChanged(peerId);
                 }
+            } else if ("MEDIA_START".equals(type)) {
+                handleMediaStart(peerId, inner);
+            } else if ("MEDIA_CHUNK".equals(type)) {
+                handleMediaChunk(peerId, inner, seq, ct);
             } else {
                 repo.logSecurityEvent(peerId, "UNKNOWN_MESSAGE_TYPE", "IGNORED", "type=" + type);
+            }
+        }
+
+        private void handleMediaStart(String peerId, JSONObject m) throws JSONException {
+            String id = m.getString("id");
+            if (repo.messageExists(id) || incomingMedia.containsKey(id)) {
+                repo.logSecurityEvent(peerId, "DUPLICATE_MESSAGE", "REJECTED", "id=" + id);
+                return;
+            }
+            if (incomingMedia.size() >= 3) {
+                repo.logSecurityEvent(peerId, "MEDIA_TRANSFER", "REJECTED", "too many transfers at once");
+                return;
+            }
+            String ts = m.optString("ts");
+            if (Codec.parseIso(ts) == null) {
+                ts = Codec.nowIso();
+            }
+            try {
+                incomingMedia.put(id, new MediaTransfer.Incoming(id, m.getString("kind"), m.getString("mime"),
+                        m.getInt("size"), m.getInt("chunks"), Codec.unb64(m.getString("sha")),
+                        m.optLong("dur", 0), ts));
+            } catch (IllegalArgumentException e) {
+                repo.logSecurityEvent(peerId, "MEDIA_TRANSFER", "REJECTED", e.getMessage());
+            }
+        }
+
+        private void handleMediaChunk(String peerId, JSONObject m, long seq, byte[] ct) throws JSONException {
+            String id = m.getString("id");
+            MediaTransfer.Incoming in = incomingMedia.get(id);
+            if (in == null) {
+                return; // transfer was rejected at MEDIA_START
+            }
+            boolean done;
+            try {
+                done = in.accept(m.getInt("i"), Codec.unb64(m.getString("d")));
+            } catch (IllegalArgumentException e) {
+                incomingMedia.remove(id);
+                repo.logSecurityEvent(peerId, "MEDIA_TRANSFER", "REJECTED", e.getMessage());
+                return;
+            }
+            if (!done) {
+                return;
+            }
+            incomingMedia.remove(id);
+            byte[] file;
+            try {
+                file = in.assemble();
+            } catch (IllegalStateException e) {
+                repo.logSecurityEvent(peerId, "INTEGRITY_CHECK", "REJECTED", "media " + id + ": " + e.getMessage());
+                postError("A file failed its integrity check and was rejected.");
+                return;
+            }
+            try {
+                media.save(id, file);
+            } catch (Exception e) {
+                Log.w(TAG, "media save failed", e);
+                postError("A file arrived but could not be saved on this phone.");
+                return;
+            }
+            if (repo.storeIncoming(id, peerId, identity.deviceId(), MediaTransfer.label(in.kind, in.durationMs),
+                    in.createdAt, seq, Codec.sha256(file), com.encrynx.app.data.Models.TRANSPORT_DIRECT, null,
+                    in.kind, in.durationMs)) {
+                sendAckAsync(this, id, Models.State.DELIVERED);
+                postConversationChanged(peerId);
+            } else {
+                media.delete(id);
+                postError("A file arrived but could not be saved on this phone.");
             }
         }
 

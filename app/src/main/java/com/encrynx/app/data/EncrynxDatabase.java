@@ -14,11 +14,25 @@ import android.database.sqlite.SQLiteOpenHelper;
  *
  * Version 2 (BLE mesh) adds Message.transport ('DIRECT' = Bluetooth Classic, 'MESH' = BLE mesh)
  * and Message.hop_count (hops travelled by a received mesh message).
+ *
+ * Version 3 (Phase 1) adds Message.media_kind / Message.media_duration_ms for encrypted photos and
+ * voice notes (the file itself is stored encrypted outside the database, see MediaVault), and the
+ * ChatGroup table for mesh group chats. A group also has a row in Device so group messages can keep
+ * the receiver foreign key.
  */
 public final class EncrynxDatabase extends SQLiteOpenHelper {
 
     private static final String NAME = "encrynx.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
+
+    private static final String GROUP_TABLE = "CREATE TABLE ChatGroup ("
+            + " group_id TEXT PRIMARY KEY,"
+            + " group_name TEXT NOT NULL,"
+            + " members TEXT NOT NULL,"
+            + " created_by TEXT NOT NULL,"
+            + " created_at TEXT NOT NULL,"
+            + " FOREIGN KEY (group_id) REFERENCES Device(device_id)"
+            + ")";
 
     private static final String[] SCHEMA = {
             "CREATE TABLE Device ("
@@ -39,6 +53,8 @@ public final class EncrynxDatabase extends SQLiteOpenHelper {
                     + " sequence_no INTEGER NOT NULL,"
                     + " transport TEXT NOT NULL DEFAULT 'DIRECT',"
                     + " hop_count INTEGER,"
+                    + " media_kind TEXT,"
+                    + " media_duration_ms INTEGER,"
                     + " FOREIGN KEY (sender_device_id) REFERENCES Device(device_id),"
                     + " FOREIGN KEY (receiver_device_id) REFERENCES Device(device_id)"
                     + ")",
@@ -73,6 +89,8 @@ public final class EncrynxDatabase extends SQLiteOpenHelper {
                     + " FOREIGN KEY (previous_entry_id) REFERENCES LedgerEntry(ledger_entry_id)"
                     + ")",
 
+            GROUP_TABLE,
+
             // Indexes for the app's actual query patterns (Section 7.4).
             "CREATE INDEX idx_message_sender ON Message(sender_device_id)",
             "CREATE INDEX idx_message_receiver ON Message(receiver_device_id)",
@@ -103,6 +121,11 @@ public final class EncrynxDatabase extends SQLiteOpenHelper {
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE Message ADD COLUMN transport TEXT NOT NULL DEFAULT 'DIRECT'");
             db.execSQL("ALTER TABLE Message ADD COLUMN hop_count INTEGER");
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE Message ADD COLUMN media_kind TEXT");
+            db.execSQL("ALTER TABLE Message ADD COLUMN media_duration_ms INTEGER");
+            db.execSQL(GROUP_TABLE);
         }
     }
 }

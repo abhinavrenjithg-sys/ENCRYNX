@@ -13,10 +13,13 @@ import android.widget.Toast;
 import com.encrynx.app.EncrynxApp;
 import com.encrynx.app.R;
 import com.encrynx.app.data.Models;
+import com.encrynx.app.data.Models.ChatGroup;
 import com.encrynx.app.data.Models.PeerDevice;
+import com.encrynx.app.mesh.MeshGroups;
 import com.encrynx.app.mesh.BleMeshService;
 import com.encrynx.app.mesh.BleMeshService.MeshPeer;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -63,6 +66,7 @@ public class PeopleActivity extends Activity implements BleMeshService.Listener 
 
         action.setOnClickListener(v -> Ui.ensureMesh(this, mesh));
         findViewById(R.id.btn_people_public).setOnClickListener(v -> openMeshChat(Models.BROADCAST_ID));
+        findViewById(R.id.btn_people_group).setOnClickListener(v -> newGroup());
         findViewById(R.id.btn_people_pair).setOnClickListener(v ->
                 startActivity(new Intent(this, DeviceDiscoveryActivity.class)));
 
@@ -120,12 +124,75 @@ public class PeopleActivity extends Activity implements BleMeshService.Listener 
         empty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
 
         recentList.removeAllViews();
+        for (ChatGroup g : app.repository().listGroups()) {
+            int reachable = 0;
+            for (String m : g.members) {
+                if (mesh.reachablePeer(m) != null) reachable++;
+            }
+            addRow(recentList, "# " + g.name, "Group · " + g.members.size() + " members · "
+                    + reachable + " reachable now · encrypted", v -> openMeshChat(g.groupId));
+        }
         for (PeerDevice d : app.repository().listPeers()) {
             if (shown.contains(d.deviceId)) continue;
             addRow(recentList, d.deviceName, "Not nearby · tap to read past messages",
                     v -> openMeshChat(d.deviceId));
         }
         recentLabel.setVisibility(recentList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    /** Creates a group from the people who are reachable on the mesh right now. */
+    private void newGroup() {
+        final List<MeshPeer> nearby = new ArrayList<>();
+        for (MeshPeer p : mesh.reachablePeers()) {
+            if (p.meshKey != null) nearby.add(p);
+        }
+        if (nearby.isEmpty()) {
+            Toast.makeText(this, "No one is nearby yet. Open ENCRYNX on the other phones first.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] names = new String[nearby.size()];
+        final boolean[] checked = new boolean[nearby.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = nearby.get(i).name + (nearby.get(i).hops == 1 ? "" : "  (" + nearby.get(i).hops + " hops)");
+        }
+        final android.widget.EditText nameInput = new android.widget.EditText(this);
+        nameInput.setHint("Group name");
+        nameInput.setSingleLine(true);
+        nameInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(MeshGroups.MAX_NAME_CHARS)});
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+        TextView hint = new TextView(this);
+        hint.setText(R.string.group_hint);
+        box.addView(nameInput);
+        box.addView(hint);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.btn_new_group)
+                .setView(box)
+                .setMultiChoiceItems(names, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton("Create", (d, w) -> {
+                    List<String> chosen = new ArrayList<>();
+                    for (int i = 0; i < checked.length; i++) {
+                        if (checked[i]) chosen.add(nearby.get(i).deviceId);
+                    }
+                    try {
+                        List<String> members = MeshGroups.members(app.identity().deviceId(), chosen);
+                        ChatGroup g = new ChatGroup(MeshGroups.newGroupId(),
+                                MeshGroups.cleanName(nameInput.getText().toString()), members, app.identity().deviceId());
+                        if (!app.repository().saveGroup(g)) {
+                            Toast.makeText(this, "Could not create the group.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        app.repository().logSecurityEvent(null, "MESH_GROUP", "CREATED",
+                                "group " + g.groupId + " with " + members.size() + " members");
+                        openMeshChat(g.groupId);
+                    } catch (IllegalArgumentException e) {
+                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                })
+                .show();
     }
 
     private void addRow(LinearLayout parent, String title, String detail, View.OnClickListener click) {
@@ -192,6 +259,7 @@ public class PeopleActivity extends Activity implements BleMeshService.Listener 
 
     @Override
     public void onMeshConversationChanged(String conversationId) {
+        if (Models.isGroupId(conversationId)) refresh(); // a new group may have arrived
     }
 
     @Override

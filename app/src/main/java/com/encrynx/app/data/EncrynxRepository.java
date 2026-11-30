@@ -5,8 +5,10 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.util.Log;
 
+import com.encrynx.app.data.Models.ChatGroup;
 import com.encrynx.app.data.Models.LedgerReport;
 import static com.encrynx.app.data.Models.BROADCAST_ID;
+import static com.encrynx.app.data.Models.GROUP_PREFIX;
 import static com.encrynx.app.data.Models.TRANSPORT_DIRECT;
 import com.encrynx.app.data.Models.MessageRecord;
 import com.encrynx.app.data.Models.PeerDevice;
@@ -78,8 +80,8 @@ public final class EncrynxRepository {
         List<PeerDevice> out = new ArrayList<>();
         try (Cursor c = helper.getReadableDatabase().rawQuery(
                 "SELECT device_id, device_name, public_key, created_at, last_seen FROM Device"
-                        + " WHERE device_id != ? AND device_id != ? ORDER BY last_seen DESC",
-                new String[]{localDeviceId, BROADCAST_ID})) {
+                        + " WHERE device_id != ? AND device_id != ? AND device_id NOT LIKE ? ORDER BY last_seen DESC",
+                new String[]{localDeviceId, BROADCAST_ID, GROUP_PREFIX + "%"})) {
             while (c.moveToNext()) {
                 out.add(readDevice(c));
             }
@@ -100,10 +102,17 @@ public final class EncrynxRepository {
 
     public synchronized boolean storeOutgoing(String messageId, String receiverId, String text, String createdAt,
                                               String transport) {
+        return storeOutgoing(messageId, receiverId, text, createdAt, transport, null, 0);
+    }
+
+    /** Outgoing photo or voice note: text is the label, the file itself is saved in MediaVault. */
+    public synchronized boolean storeOutgoing(String messageId, String receiverId, String text, String createdAt,
+                                              String transport, String mediaKind, long mediaDurationMs) {
         SQLiteDatabase db = helper.getWritableDatabase();
         db.beginTransaction();
         try {
-            insertMessage(db, messageId, localDeviceId, receiverId, text, createdAt, 0, transport, null);
+            insertMessage(db, messageId, localDeviceId, receiverId, text, createdAt, 0, transport, null,
+                    mediaKind, mediaDurationMs);
             insertStatus(db, messageId, State.PENDING);
             db.setTransactionSuccessful();
             return true;
@@ -160,10 +169,20 @@ public final class EncrynxRepository {
     public synchronized boolean storeIncoming(String messageId, String senderId, String receiverId, String text,
                                               String createdAt, long seq, byte[] wireCiphertextDigest,
                                               String transport, Integer hopCount) {
+        return storeIncoming(messageId, senderId, receiverId, text, createdAt, seq, wireCiphertextDigest,
+                transport, hopCount, null, 0);
+    }
+
+    /** Incoming message, optionally a photo or voice note (already saved in MediaVault). */
+    public synchronized boolean storeIncoming(String messageId, String senderId, String receiverId, String text,
+                                              String createdAt, long seq, byte[] wireCiphertextDigest,
+                                              String transport, Integer hopCount, String mediaKind,
+                                              long mediaDurationMs) {
         SQLiteDatabase db = helper.getWritableDatabase();
         db.beginTransaction();
         try {
-            insertMessage(db, messageId, senderId, receiverId, text, createdAt, seq, transport, hopCount);
+            insertMessage(db, messageId, senderId, receiverId, text, createdAt, seq, transport, hopCount,
+                    mediaKind, mediaDurationMs);
             insertStatus(db, messageId, State.RECEIVED);
             appendLedger(db, "MESSAGE_RECEIVED",
                     Codec.sha256Framed(Codec.utf8(messageId), wireCiphertextDigest));
@@ -208,13 +227,13 @@ public final class EncrynxRepository {
     public synchronized List<String> markIncomingRead(String peerId) {
         SQLiteDatabase db = helper.getWritableDatabase();
         List<String> ids = new ArrayList<>();
-        boolean room = BROADCAST_ID.equals(peerId);
+        boolean room = BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId);
         String sql = "SELECT m.message_id FROM Message m JOIN MessageStatus s ON s.message_id = m.message_id"
                 + (room
                 ? " WHERE m.sender_device_id != ? AND m.receiver_device_id = ? AND s.delivery_state = ?"
                 : " WHERE m.sender_device_id = ? AND m.receiver_device_id = ? AND s.delivery_state = ?");
         String[] args = room
-                ? new String[]{localDeviceId, BROADCAST_ID, State.RECEIVED}
+                ? new String[]{localDeviceId, peerId, State.RECEIVED}
                 : new String[]{peerId, localDeviceId, State.RECEIVED};
         try (Cursor c = db.rawQuery(sql, args)) {
             while (c.moveToNext()) {
@@ -230,12 +249,12 @@ public final class EncrynxRepository {
 
     public synchronized List<MessageRecord> getConversation(String peerId) {
         List<MessageRecord> out = new ArrayList<>();
-        boolean room = BROADCAST_ID.equals(peerId);
+        boolean room = BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId);
         String sql = MESSAGE_SELECT + (room
                 ? " WHERE m.receiver_device_id = ?"
                 : " WHERE (m.sender_device_id = ? AND m.receiver_device_id = ?)"
                 + " OR (m.sender_device_id = ? AND m.receiver_device_id = ?)") + " ORDER BY m.rowid ASC";
-        String[] args = room ? new String[]{BROADCAST_ID} : new String[]{localDeviceId, peerId, peerId, localDeviceId};
+        String[] args = room ? new String[]{peerId} : new String[]{localDeviceId, peerId, peerId, localDeviceId};
         try (Cursor c = helper.getReadableDatabase().rawQuery(sql, args)) {
             while (c.moveToNext()) {
                 out.add(readMessage(c));
@@ -254,7 +273,7 @@ public final class EncrynxRepository {
     private static final String MESSAGE_SELECT =
             "SELECT m.message_id, m.sender_device_id, m.receiver_device_id, m.ciphertext, m.nonce,"
                     + " m.created_at, m.sequence_no, s.delivery_state, s.read_at, s.updated_at,"
-                    + " m.transport, m.hop_count"
+                    + " m.transport, m.hop_count, m.media_kind, m.media_duration_ms"
                     + " FROM Message m LEFT JOIN MessageStatus s ON s.message_id = m.message_id";
 
     private MessageRecord readMessage(Cursor c) {
@@ -268,11 +287,13 @@ public final class EncrynxRepository {
         String sender = c.getString(1);
         return new MessageRecord(id, sender, c.getString(2), text, c.getString(5), c.getLong(6),
                 c.getString(7), c.getString(8), c.getString(9), localDeviceId.equals(sender),
-                c.getString(10), c.isNull(11) ? 0 : c.getInt(11));
+                c.getString(10), c.isNull(11) ? 0 : c.getInt(11),
+                c.isNull(12) ? null : c.getString(12), c.isNull(13) ? 0 : c.getLong(13));
     }
 
     private void insertMessage(SQLiteDatabase db, String messageId, String senderId, String receiverId,
-                               String text, String createdAt, long seq, String transport, Integer hopCount)
+                               String text, String createdAt, long seq, String transport, Integer hopCount,
+                               String mediaKind, long mediaDurationMs)
             throws Exception {
         LocalVault.Sealed sealed = vault.seal(Codec.utf8(text), Codec.utf8(messageId));
         ContentValues cv = new ContentValues();
@@ -286,6 +307,10 @@ public final class EncrynxRepository {
         cv.put("transport", transport);
         if (hopCount != null) {
             cv.put("hop_count", hopCount);
+        }
+        if (mediaKind != null) {
+            cv.put("media_kind", mediaKind);
+            cv.put("media_duration_ms", mediaDurationMs);
         }
         db.insertOrThrow("Message", null, cv);
     }
@@ -307,6 +332,72 @@ public final class EncrynxRepository {
             cv.put("read_at", readAt);
         }
         db.update("MessageStatus", cv, "message_id = ?", new String[]{messageId});
+    }
+
+    // ------------------------------------------------------------------ Groups
+
+    /**
+     * Saves a group (created here, or learnt from the first verified message of a group this phone
+     * belongs to). An existing group is never overwritten, so a later message cannot rename it or
+     * change its members.
+     *
+     * @return true if the group exists after the call
+     */
+    public synchronized boolean saveGroup(ChatGroup g) {
+        if (!Models.isGroupId(g.groupId) || g.members.isEmpty()) {
+            return false;
+        }
+        if (getGroup(g.groupId) != null) {
+            return true;
+        }
+        SQLiteDatabase db = helper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String now = Codec.nowIso();
+            ContentValues dev = new ContentValues();
+            dev.put("device_id", g.groupId);
+            dev.put("device_name", g.name);
+            dev.put("created_at", now);
+            dev.put("last_seen", now);
+            db.insertWithOnConflict("Device", null, dev, SQLiteDatabase.CONFLICT_IGNORE);
+            ContentValues cv = new ContentValues();
+            cv.put("group_id", g.groupId);
+            cv.put("group_name", g.name);
+            cv.put("members", android.text.TextUtils.join(",", g.members));
+            cv.put("created_by", g.createdBy);
+            cv.put("created_at", now);
+            db.insertOrThrow("ChatGroup", null, cv);
+            db.setTransactionSuccessful();
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "saveGroup failed", e);
+            return false;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public synchronized ChatGroup getGroup(String groupId) {
+        try (Cursor c = helper.getReadableDatabase().rawQuery(
+                "SELECT group_id, group_name, members, created_by FROM ChatGroup WHERE group_id = ?",
+                new String[]{groupId})) {
+            return c.moveToFirst() ? readGroup(c) : null;
+        }
+    }
+
+    public synchronized List<ChatGroup> listGroups() {
+        List<ChatGroup> out = new ArrayList<>();
+        try (Cursor c = helper.getReadableDatabase().rawQuery(
+                "SELECT group_id, group_name, members, created_by FROM ChatGroup ORDER BY rowid DESC", null)) {
+            while (c.moveToNext()) {
+                out.add(readGroup(c));
+            }
+        }
+        return out;
+    }
+
+    private static ChatGroup readGroup(Cursor c) {
+        return new ChatGroup(c.getString(0), c.getString(1), Arrays.asList(c.getString(2).split(",")), c.getString(3));
     }
 
     // ------------------------------------------------------------------ Security log

@@ -74,5 +74,7 @@
     <string name="row_mesh">Mesh network</string>
     <string name="row_discoverable">Make this phone discoverable</string>
     <string name="row_security">Security &amp; identity</string>
+    <string name="btn_new_group">New group chat</string>
+    <string name="group_hint">Pick people who are nearby now. Each message is encrypted separately for every member, so phones that relay it cannot read it.</string>
     <string name="home_greeting">Private messaging, no Internet needed</string>
 </resources>

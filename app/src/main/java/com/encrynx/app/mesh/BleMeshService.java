@@ -98,7 +98,8 @@ public final class BleMeshService {
     public static final int MAX_TEXT_CHARS = 1000;
     private static final int MAX_CLIENT_LINKS = 6;
     private static final int REQUESTED_MTU = 517;
-    private static final long ANNOUNCE_INTERVAL_MS = 20_000;
+    /** How often the power plan is re-checked (scan mode, duty cycle). */
+    private static final long POWER_TICK_MS = 5_000;
     public static final long PEER_TIMEOUT_MS = 75_000;
     private static final String TAG = "EncrynxMesh";
 
@@ -124,6 +125,13 @@ public final class BleMeshService {
     private boolean serverBusy;
     private int fragmentCounter;
     private long lastAnnounceAt;
+
+    // Battery (Phase 1): see MeshPowerPolicy.
+    private volatile boolean foreground = true;
+    private volatile long lastActivityAt;
+    private MeshPowerPolicy.ScanMode scanMode;
+    private long dutyCycleStartedAt;
+    private BluetoothAdapter scanAdapter;
 
     private BluetoothGattServer server;
     private BluetoothGattCharacteristic serverChar;
@@ -194,6 +202,17 @@ public final class BleMeshService {
         h.post(this::startInternal);
     }
 
+    /** Called by the app when an ENCRYNX screen is (or is no longer) on screen. */
+    public void setForeground(final boolean visible) {
+        foreground = visible;
+        h.post(this::applyPowerPlan);
+    }
+
+    /** Current battery level of the mesh, for the status screen. */
+    public MeshPowerPolicy.Level powerLevel() {
+        return MeshPowerPolicy.plan(foreground, System.currentTimeMillis(), lastActivityAt).level;
+    }
+
     /** This phone's mesh encryption public key (shown in its QR code). */
     public byte[] meshPublicKey() {
         return meshKey.publicKey();
@@ -237,6 +256,7 @@ public final class BleMeshService {
             MeshPacket p = signed(MeshPacket.create(MeshPacket.TYPE_PUBLIC, me, MeshPacket.BROADCAST_ID,
                     MeshPacket.newPacketId(), ts, payload));
             int sentTo = p == null ? 0 : originate(p);
+            noteActivity();
             if (sentTo > 0) {
                 repo.markSent(id, 0, Codec.sha256(payload));
             } else {
@@ -268,6 +288,7 @@ public final class BleMeshService {
                         MeshPayloads.chat(new MeshPayloads.Chat(id, text)), MeshCrypto.dmAad(header));
                 MeshPacket p = signed(MeshPacket.create(MeshPacket.TYPE_DM, header.senderId, peerId,
                         header.packetId, ts, sealed));
+                noteActivity();
                 if (p != null && originate(p) > 0) {
                     repo.markSent(id, 0, Codec.sha256(sealed));
                 } else {
@@ -283,9 +304,71 @@ public final class BleMeshService {
         });
     }
 
+    /**
+     * Sends a group message: one end-to-end encrypted, signed copy to every member that is
+     * reachable right now. The message is saved once, in the group's conversation.
+     */
+    public void sendGroup(final String groupId, final String text) {
+        h.post(() -> {
+            Models.ChatGroup g = repo.getGroup(groupId);
+            if (g == null) {
+                error("This group no longer exists on this phone.");
+                return;
+            }
+            String me = identity.deviceId();
+            List<MeshPeer> targets = new ArrayList<>();
+            int others = 0;
+            for (String m : g.members) {
+                if (m.equals(me)) continue;
+                others++;
+                MeshPeer p = reachablePeer(m);
+                if (p != null && p.meshKey != null) targets.add(p);
+            }
+            if (targets.isEmpty()) {
+                error("No group members are reachable right now — message not sent.");
+                return;
+            }
+            String id = UUID.randomUUID().toString();
+            long ts = System.currentTimeMillis();
+            if (!repo.storeOutgoing(id, groupId, text, Codec.formatIso(new Date(ts)), Models.TRANSPORT_MESH)) {
+                error("Could not save the message on this phone, so it was not sent.");
+                return;
+            }
+            byte[] body = MeshPayloads.groupChat(new MeshPayloads.GroupChat(g.groupId, g.name, g.members, id, text));
+            int delivered = 0;
+            byte[] firstSealed = null;
+            for (MeshPeer peer : targets) {
+                try {
+                    MeshPacket header = MeshPacket.create(MeshPacket.TYPE_GROUP, me, peer.deviceId,
+                            MeshPacket.newPacketId(), ts, new byte[0]);
+                    byte[] sealed = MeshCrypto.seal(peer.meshKey, body, MeshCrypto.groupAad(header));
+                    MeshPacket p = signed(MeshPacket.create(MeshPacket.TYPE_GROUP, me, peer.deviceId,
+                            header.packetId, ts, sealed));
+                    if (p != null && originate(p) > 0) {
+                        delivered++;
+                        if (firstSealed == null) firstSealed = sealed;
+                    }
+                } catch (GeneralSecurityException e) {
+                    Log.w(TAG, "group seal failed", e);
+                }
+            }
+            if (delivered > 0) {
+                repo.markSent(id, 0, Codec.sha256(firstSealed));
+                if (delivered < others) {
+                    error("Sent to " + delivered + " of " + others + " members — the others are not reachable right now.");
+                }
+            } else {
+                repo.markFailed(id);
+                error("No mesh links available — message not sent.");
+            }
+            noteActivity();
+            conversationChanged(groupId);
+        });
+    }
+
     /** Sends signed READ receipts for direct messages the user has now seen. */
     public void sendReadReceipts(final String peerId, final List<String> messageIds) {
-        if (messageIds.isEmpty() || Models.BROADCAST_ID.equals(peerId)) {
+        if (messageIds.isEmpty() || Models.BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId)) {
             return;
         }
         h.post(() -> {
@@ -328,9 +411,12 @@ public final class BleMeshService {
             svc.addCharacteristic(serverChar);
             running = true;
             server.addService(svc); // advertising starts in onServiceAdded
+            scanAdapter = a;
+            dutyCycleStartedAt = System.currentTimeMillis();
             startScanning(a);
             repo.logSecurityEvent(null, "MESH", "STARTED", "BLE mesh started");
             h.postDelayed(announceTick, 1500);
+            h.postDelayed(powerTick, POWER_TICK_MS);
         } catch (SecurityException e) {
             error("Bluetooth permission is missing.");
             stopInternal();
@@ -342,6 +428,7 @@ public final class BleMeshService {
         boolean wasRunning = running;
         running = false;
         h.removeCallbacks(announceTick);
+        h.removeCallbacks(powerTick);
         try {
             if (advertiser != null) advertiser.stopAdvertising(advertiseCallback);
         } catch (RuntimeException ignored) {
@@ -412,22 +499,75 @@ public final class BleMeshService {
             error("BLE scanning is unavailable.");
             return;
         }
+        MeshPowerPolicy.Plan plan = MeshPowerPolicy.plan(foreground, System.currentTimeMillis(), lastActivityAt);
         List<ScanFilter> filters = Collections.singletonList(
                 new ScanFilter.Builder().setServiceUuid(new ParcelUuid(SERVICE_UUID)).build());
         ScanSettings settings = new ScanSettings.Builder()
-                .setScanMode(ScanSettings.SCAN_MODE_BALANCED)
+                .setScanMode(plan.scanMode == MeshPowerPolicy.ScanMode.BALANCED
+                        ? ScanSettings.SCAN_MODE_BALANCED : ScanSettings.SCAN_MODE_LOW_POWER)
                 .build();
         scanner.startScan(filters, settings, scanCallback);
+        scanMode = plan.scanMode;
         scanning = true;
     }
+
+    private void stopScanning() {
+        try {
+            if (scanner != null && scanning) scanner.stopScan(scanCallback);
+        } catch (RuntimeException ignored) {
+        }
+        scanning = false;
+    }
+
+    /** Applies the battery plan: scan mode and, when idle in the background, the scan duty cycle. */
+    private void applyPowerPlan() {
+        if (!running || scanAdapter == null) return;
+        long now = System.currentTimeMillis();
+        MeshPowerPolicy.Plan plan = MeshPowerPolicy.plan(foreground, now, lastActivityAt);
+        boolean wantOn = !plan.dutyCycleScan || MeshPowerPolicy.scanOnInCycle(now, dutyCycleStartedAt);
+        try {
+            if (!wantOn) {
+                if (scanning) stopScanning();
+            } else if (!scanning) {
+                startScanning(scanAdapter);
+            } else if (scanMode != plan.scanMode) {
+                stopScanning();
+                startScanning(scanAdapter);
+            }
+        } catch (SecurityException e) {
+            Log.w(TAG, "scan permission lost", e);
+        }
+        if (!plan.dutyCycleScan) {
+            dutyCycleStartedAt = now; // the next idle period starts with a scan
+        }
+    }
+
+    /** A message was sent or received, or a new peer appeared: stay responsive for a while. */
+    private void noteActivity() {
+        lastActivityAt = System.currentTimeMillis();
+        h.post(this::applyPowerPlan);
+    }
+
+    private final Runnable powerTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            applyPowerPlan();
+            h.postDelayed(this, POWER_TICK_MS);
+        }
+    };
 
     private final Runnable announceTick = new Runnable() {
         @Override
         public void run() {
             if (!running) return;
-            broadcastAnnounce();
+            // No links means nobody can hear an announcement; skip the signing work.
+            if (MeshPowerPolicy.shouldAnnounce(linkCount())) {
+                broadcastAnnounce();
+            }
             statusChanged(); // refreshes "last seen" / peer timeouts in the UI
-            h.postDelayed(this, ANNOUNCE_INTERVAL_MS);
+            h.postDelayed(this, MeshPowerPolicy.plan(foreground, System.currentTimeMillis(), lastActivityAt)
+                    .announceIntervalMs);
         }
     };
 
@@ -536,6 +676,7 @@ public final class BleMeshService {
                     peer.hops = p.hops();
                     peers.put(p.senderId, peer);
                     if (isNew) {
+                        noteActivity();
                         repo.upsertDevice(p.senderId, name, identityKey);
                         repo.logSecurityEvent(p.senderId, "MESH_PEER", "OK",
                                 "announce signature verified, " + p.hops() + " hop(s) away");
@@ -553,6 +694,7 @@ public final class BleMeshService {
                     if (repo.storeIncoming(c.messageId, p.senderId, Models.BROADCAST_ID, clip(c.text),
                             Codec.formatIso(new Date(p.timestamp)), 0, Codec.sha256(p.payload),
                             Models.TRANSPORT_MESH, p.hops())) {
+                        noteActivity();
                         conversationChanged(Models.BROADCAST_ID);
                     }
                     break;
@@ -577,9 +719,53 @@ public final class BleMeshService {
                             Codec.formatIso(new Date(p.timestamp)), 0, Codec.sha256(p.payload),
                             Models.TRANSPORT_MESH, p.hops())) {
                         sendAck(p.senderId, c.messageId, Models.State.DELIVERED);
+                        noteActivity();
                         conversationChanged(p.senderId);
                     } else {
                         error("A mesh message arrived but could not be saved on this phone.");
+                    }
+                    break;
+                }
+                case MeshPacket.TYPE_GROUP: {
+                    if (!me.equals(p.recipientId)) return;
+                    byte[] plain;
+                    try {
+                        plain = MeshCrypto.open(meshKey.privateKey(), meshKey.publicKey(), p.payload, MeshCrypto.groupAad(p));
+                    } catch (GeneralSecurityException e) {
+                        repo.logSecurityEvent(knownDevice(p.senderId), "MESH_DECRYPT", "REJECTED",
+                                "group packet " + p.packetIdHex() + " failed authenticated decryption");
+                        return;
+                    }
+                    MeshPayloads.GroupChat g = MeshPayloads.parseGroupChat(plain);
+                    Models.ChatGroup knownGroup = MeshGroups.isValidGroupId(g.groupId) ? repo.getGroup(g.groupId) : null;
+                    String reason = MeshGroups.rejectReason(g, p.senderId, me,
+                            knownGroup == null ? null : knownGroup.members);
+                    if (reason != null) {
+                        repo.logSecurityEvent(knownDevice(p.senderId), "MESH_GROUP_CHECK", "REJECTED",
+                                "packet " + p.packetIdHex() + ": " + reason);
+                        return;
+                    }
+                    if (repo.messageExists(g.messageId)) {
+                        return; // normal: the same message can arrive by more than one route
+                    }
+                    ensureDevice(p.senderId, identityKey);
+                    if (knownGroup == null) {
+                        // First message of a group this phone belongs to: remember the group as sent.
+                        if (!repo.saveGroup(new Models.ChatGroup(g.groupId, MeshGroups.cleanName(g.groupName),
+                                g.members, p.senderId))) {
+                            error("A group message arrived but the group could not be saved.");
+                            return;
+                        }
+                        repo.logSecurityEvent(p.senderId, "MESH_GROUP", "JOINED",
+                                "added to group " + g.groupId + " by " + p.senderId);
+                    }
+                    if (repo.storeIncoming(g.messageId, p.senderId, g.groupId, clip(g.text),
+                            Codec.formatIso(new Date(p.timestamp)), 0, Codec.sha256(p.payload),
+                            Models.TRANSPORT_MESH, p.hops())) {
+                        noteActivity();
+                        conversationChanged(g.groupId);
+                    } else {
+                        error("A group message arrived but could not be saved on this phone.");
                     }
                     break;
                 }

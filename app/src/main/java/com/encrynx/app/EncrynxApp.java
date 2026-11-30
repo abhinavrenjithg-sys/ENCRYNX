@@ -11,6 +11,7 @@ import com.encrynx.app.mesh.BleMeshService;
 import com.encrynx.app.mesh.MeshStaticKey;
 import com.encrynx.app.security.IdentityManager;
 import com.encrynx.app.security.LocalVault;
+import com.encrynx.app.security.MediaVault;
 import com.encrynx.app.security.PeerVerificationStore;
 
 /**
@@ -26,6 +27,7 @@ public class EncrynxApp extends Application {
     private BluetoothChatService chatService;
     private PeerVerificationStore verifications;
     private LocalVault vault;
+    private MediaVault mediaVault;
     private BleMeshService mesh;
 
     @Override
@@ -42,7 +44,44 @@ public class EncrynxApp extends Application {
         // Pseudo-device that mesh public-room messages are addressed to.
         repository.upsertDevice(Models.BROADCAST_ID, "Mesh public room", null);
         verifications = new PeerVerificationStore(this);
-        chatService = new BluetoothChatService(this, identity, repository);
+        mediaVault = new MediaVault(this, vault);
+        chatService = new BluetoothChatService(this, identity, repository, mediaVault);
+        registerActivityLifecycleCallbacks(new ForegroundTracker());
+    }
+
+    /** Tells the mesh whether any ENCRYNX screen is visible, so it can save battery when none is. */
+    private final class ForegroundTracker implements ActivityLifecycleCallbacks {
+        private int started;
+
+        @Override
+        public void onActivityStarted(android.app.Activity a) {
+            if (started++ == 0 && mesh != null) mesh.setForeground(true);
+        }
+
+        @Override
+        public void onActivityStopped(android.app.Activity a) {
+            if (started > 0 && --started == 0 && mesh != null) mesh.setForeground(false);
+        }
+
+        @Override
+        public void onActivityCreated(android.app.Activity a, android.os.Bundle b) {
+        }
+
+        @Override
+        public void onActivityResumed(android.app.Activity a) {
+        }
+
+        @Override
+        public void onActivityPaused(android.app.Activity a) {
+        }
+
+        @Override
+        public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) {
+        }
+
+        @Override
+        public void onActivityDestroyed(android.app.Activity a) {
+        }
     }
 
     public static EncrynxApp get() {
@@ -72,6 +111,10 @@ public class EncrynxApp extends Application {
             }
         }
         return mesh;
+    }
+
+    public MediaVault media() {
+        return mediaVault;
     }
 
     public PeerVerificationStore verifications() {

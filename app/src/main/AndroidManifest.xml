@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Phase 1: voice notes -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
@@ -79,6 +81,11 @@
             android:exported="false"
             android:label="@string/title_people"
             android:parentActivityName=".ui.MainActivity" />
+
+        <activity
+            android:name=".ui.ImageViewActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.ChatActivity" />
 
         <activity
             android:name=".ui.QrConnectActivity"

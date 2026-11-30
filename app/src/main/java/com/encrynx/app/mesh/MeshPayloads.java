@@ -47,6 +47,53 @@ public final class MeshPayloads {
         }
     }
 
+    /** GROUP body: which group, its name and members, and the message itself. */
+    public static final class GroupChat {
+        public final String groupId;
+        public final String groupName;
+        public final java.util.List<String> members;
+        public final String messageId;
+        public final String text;
+
+        public GroupChat(String groupId, String groupName, java.util.List<String> members, String messageId,
+                         String text) {
+            this.groupId = groupId;
+            this.groupName = groupName;
+            this.members = members;
+            this.messageId = messageId;
+            this.text = text;
+        }
+    }
+
+    public static byte[] groupChat(GroupChat g) {
+        return write(out -> {
+            out.writeUTF(g.groupId);
+            out.writeUTF(trim(g.groupName, MeshGroups.MAX_NAME_CHARS));
+            out.writeByte(g.members.size());
+            for (String m : g.members) {
+                out.writeUTF(m);
+            }
+            out.writeUTF(g.messageId);
+            out.writeUTF(g.text);
+        });
+    }
+
+    public static GroupChat parseGroupChat(byte[] b) {
+        return read(b, in -> {
+            String id = in.readUTF();
+            String name = in.readUTF();
+            int n = in.readUnsignedByte();
+            if (n > MeshGroups.MAX_MEMBERS) {
+                throw new IOException("Too many members");
+            }
+            java.util.List<String> members = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                members.add(in.readUTF());
+            }
+            return new GroupChat(id, name, members, in.readUTF(), in.readUTF());
+        });
+    }
+
     public static byte[] announce(Announce a) {
         return write(out -> {
             out.writeUTF(trim(a.name, 64));
