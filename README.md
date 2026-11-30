@@ -145,6 +145,12 @@ Only established platform cryptography is used (ECDSA, ECDH, HKDF/HMAC-SHA256, A
 - Messages cannot be queued while disconnected.
 - The protocol and implementation have not had an independent security review or a full penetration test (see report §1.5).
 
+## Documentation
+
+- [Software Requirements Specification (IEEE format)](docs/SRS.md)
+- [Test report and bug sheet](docs/TEST_REPORT.md)
+- [Security policy](SECURITY.md)
+
 ## License
 
 ENCRYNX is released under the [MIT License](LICENSE).
