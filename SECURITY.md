@@ -22,7 +22,7 @@ Full details: [`docs/SRS.md`](docs/SRS.md), Sections 4–5.
 Please **do not** open a public issue for security problems. Contact the maintainer privately through GitHub ([@abhinavrenjithg-sys](https://github.com/abhinavrenjithg-sys)) and include:
 
 1. What you found and why it matters.
-2. Steps to reproduce it, and the app version (Home → bottom of the screen, or `versionName` in `app/build.gradle`).
+2. Steps to reproduce it, and the app version (Android Settings → Apps → ENCRYNX, or `versionName` in `app/build.gradle`).
 3. Any proof-of-concept code or logs.
 
 We aim to reply within 7 days.
