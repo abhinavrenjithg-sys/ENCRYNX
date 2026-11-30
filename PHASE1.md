@@ -1,8 +1,7 @@
-# ENCRYNX — Phase 1 (local branch, not on GitHub)
+# ENCRYNX — Phase 1
 
-This copy of the project holds the Phase 1 roadmap work. It lives on the local `phase1` branch
-and has **no GitHub remote**, so it cannot be pushed by accident. The project as it was before
-Phase 1 is kept separately in `ENCRYNX_backup_before_phase1.zip`.
+Phase 1 of the roadmap: photos and voice notes, mesh group chats, code rooms, invite links,
+notifications and a mesh battery saver. The signed build is `apk/ENCRYNX.apk`.
 
 Version: **0.3.0-phase1** (versionCode 3). Database schema: **v3** (upgrades v2 automatically).
 
@@ -74,7 +73,7 @@ Version: **0.3.0-phase1** (versionCode 3). Database schema: **v3** (upgrades v2 
 `59 / 59` JVM unit tests pass (32 existing + 8 `MediaTransferTest` + 12 `Phase1MeshTest`
 + 7 `Phase1RoomLinkTest`).
 
-## Still to do in Phase 1
+## Still to do
 - Run the two-phone tests (PT-01 to PT-09) on real phones, plus new ones for photos, voice notes
   and groups.
 - Photos and voice notes work in **direct Bluetooth** chats only. BLE mesh links are too slow for
@@ -82,6 +81,6 @@ Version: **0.3.0-phase1** (versionCode 3). Database schema: **v3** (upgrades v2 
 - Group messages show *Sent* but not per-member *Delivered/Read* yet.
 
 ## Build
-Open this folder in Android Studio → **Build → Generate Signed App Bundle / APK → APK → release**
-(copy your `keystore.properties` and `.jks` into this folder first; they are not included).
+Open the project in Android Studio → **Build → Generate Signed App Bundle / APK → APK → release**
+(put your `keystore.properties` and `.jks` in the project folder first; they are not in the repo).
 The new microphone permission is requested the first time you record a voice note.

@@ -9,11 +9,24 @@ It has **two transports**:
 
 ## Download the app
 
-A signed, ready-to-install build is in [`apk/ENCRYNX.apk`](apk/ENCRYNX.apk) (Android 8.0+). Open it on the phone and allow **Install unknown apps**. Because the app is not from the Play Store, Play Protect may ask to scan it: tap **Scan app** (or **More details → Install anyway**).
+A signed, ready-to-install build is in [`apk/ENCRYNX.apk`](apk/ENCRYNX.apk) (Android 8.0+, version **0.3.0 — Phase 1**). Open it on the phone and allow **Install unknown apps**. Because the app is not from the Play Store, Play Protect may ask to scan it: tap **Scan app** (or **More details → Install anyway**).
 
 If an older ENCRYNX test build is installed, uninstall it first, because the new build is signed with a different key.
 
+**Windows laptop?** The Windows version lives in its own repo, [ENCRYNX-laptop](https://github.com/abhinavrenjithg-sys/ENCRYNX-laptop). It chats with the phone app over Bluetooth, and with other laptops.
+
 ![ENCRYNX home screen](docs/screenshot-home.png)
+
+## New in Phase 1 (version 0.3.0)
+
+- **Encrypted photos and voice notes** in direct Bluetooth chats (photos resized and stripped of location data; voice notes up to 60 s; stored encrypted on the phone).
+- **Group chats** over the mesh, up to 8 people, each member getting their own end-to-end encrypted copy.
+- **Rooms with a 4-digit code:** *Create room* or *Join room* under Chat with a person. Anyone nearby with the code can join, so use direct or group chats for private messages.
+- **Invite links:** *Connect with QR code → Share invite link*. People added from a link start as not verified until you compare fingerprints.
+- **Notifications** for new messages (text hidden on the lock screen).
+- **Battery saver** for the mesh when the app is idle in the background.
+
+Details of every change are in [PHASE1.md](PHASE1.md).
 
 ## Quick start: chat with a person (no pairing)
 
@@ -118,7 +131,7 @@ Only established platform cryptography is used (ECDSA, ECDH, HKDF/HMAC-SHA256, A
 
 ## Tests
 
-- `./gradlew test` runs **32 JVM unit tests**. `QrIdentityTest` (4 tests) covers QR encode/decode, size limits, and rejection of forged or foreign QR codes. `MeshCoreTest` (13 tests) covers packet encode/decode, signatures surviving relays but breaking on tampering or redirection, fragmentation at the minimum MTU (including out-of-order and duplicate chunks), duplicate/stale/future/own-packet routing verdicts, TTL relay rules, DM encryption that relays cannot decrypt, and ciphertext bound to its header. `SecurityModuleTest` (15 tests) covers the round trip in both directions, tamper rejection, altered-sequence rejection, replay and reordering rejection, reflection rejection, an eavesdropper being unable to decrypt, handshake signature binding, ID/fingerprint derivation, ledger tamper detection and timestamps.
+- `./gradlew test` runs **59 JVM unit tests** (Phase 1 added `MediaTransferTest` 8, `Phase1MeshTest` 12 and `Phase1RoomLinkTest` 7). `QrIdentityTest` (4 tests) covers QR encode/decode, size limits, and rejection of forged or foreign QR codes. `MeshCoreTest` (13 tests) covers packet encode/decode, signatures surviving relays but breaking on tampering or redirection, fragmentation at the minimum MTU (including out-of-order and duplicate chunks), duplicate/stale/future/own-packet routing verdicts, TTL relay rules, DM encryption that relays cannot decrypt, and ciphertext bound to its header. `SecurityModuleTest` (15 tests) covers the round trip in both directions, tamper rejection, altered-sequence rejection, replay and reordering rejection, reflection rejection, an eavesdropper being unable to decrypt, handshake signature binding, ID/fingerprint derivation, ledger tamper detection and timestamps.
 - Bluetooth, Keystore and SQLite behaviour must be tested on **two real phones**. Record each run in a table like this:
 
 | # | Test | Expected | Result | Notes |
