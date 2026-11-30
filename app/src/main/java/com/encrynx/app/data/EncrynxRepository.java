@@ -80,8 +80,9 @@ public final class EncrynxRepository {
         List<PeerDevice> out = new ArrayList<>();
         try (Cursor c = helper.getReadableDatabase().rawQuery(
                 "SELECT device_id, device_name, public_key, created_at, last_seen FROM Device"
-                        + " WHERE device_id != ? AND device_id != ? AND device_id NOT LIKE ? ORDER BY last_seen DESC",
-                new String[]{localDeviceId, BROADCAST_ID, GROUP_PREFIX + "%"})) {
+                        + " WHERE device_id != ? AND device_id != ? AND device_id NOT LIKE ? AND device_id NOT LIKE ?"
+                        + " ORDER BY last_seen DESC",
+                new String[]{localDeviceId, BROADCAST_ID, GROUP_PREFIX + "%", Models.ROOM_PREFIX + "%"})) {
             while (c.moveToNext()) {
                 out.add(readDevice(c));
             }
@@ -227,7 +228,7 @@ public final class EncrynxRepository {
     public synchronized List<String> markIncomingRead(String peerId) {
         SQLiteDatabase db = helper.getWritableDatabase();
         List<String> ids = new ArrayList<>();
-        boolean room = BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId);
+        boolean room = BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId) || Models.isRoomId(peerId);
         String sql = "SELECT m.message_id FROM Message m JOIN MessageStatus s ON s.message_id = m.message_id"
                 + (room
                 ? " WHERE m.sender_device_id != ? AND m.receiver_device_id = ? AND s.delivery_state = ?"
@@ -249,7 +250,7 @@ public final class EncrynxRepository {
 
     public synchronized List<MessageRecord> getConversation(String peerId) {
         List<MessageRecord> out = new ArrayList<>();
-        boolean room = BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId);
+        boolean room = BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId) || Models.isRoomId(peerId);
         String sql = MESSAGE_SELECT + (room
                 ? " WHERE m.receiver_device_id = ?"
                 : " WHERE (m.sender_device_id = ? AND m.receiver_device_id = ?)"

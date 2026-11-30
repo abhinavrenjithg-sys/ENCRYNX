@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Phase 1: voice notes -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Phase 1: message notifications (Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <application
@@ -89,8 +91,23 @@
 
         <activity
             android:name=".ui.QrConnectActivity"
-            android:exported="false"
+            android:exported="true"
             android:label="@string/title_qr"
-            android:parentActivityName=".ui.MainActivity" />
+            android:launchMode="singleTop"
+            android:parentActivityName=".ui.MainActivity">
+            <!-- Phase 1: invite links -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="encrynx" android:host="join" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="encrynx.netlify.app" android:pathPrefix="/join" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

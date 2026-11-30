@@ -128,6 +128,8 @@ public final class BleMeshService {
 
     // Battery (Phase 1): see MeshPowerPolicy.
     private volatile boolean foreground = true;
+    private volatile com.encrynx.app.data.RoomMembership rooms;
+    private volatile com.encrynx.app.data.IncomingMessageListener incomingListener;
     private volatile long lastActivityAt;
     private MeshPowerPolicy.ScanMode scanMode;
     private long dutyCycleStartedAt;
@@ -200,6 +202,52 @@ public final class BleMeshService {
 
     public void start() {
         h.post(this::startInternal);
+    }
+
+    public void setIncomingListener(com.encrynx.app.data.IncomingMessageListener l) {
+        incomingListener = l;
+    }
+
+    private void notifyIncoming(String conversationId, String senderId, String text) {
+        com.encrynx.app.data.IncomingMessageListener l = incomingListener;
+        if (l != null) main.post(() -> l.onIncomingMessage(conversationId, senderId, text, false));
+    }
+
+    public void setRooms(com.encrynx.app.data.RoomMembership rooms) {
+        this.rooms = rooms;
+    }
+
+    /** Sends a message to a 4-digit code room (signed, encrypted with the room key, broadcast). */
+    public void sendRoom(final String code, final String text) {
+        h.post(() -> {
+            String roomId = MeshRooms.conversationId(code);
+            String id = UUID.randomUUID().toString();
+            long ts = System.currentTimeMillis();
+            String me = identity.deviceId();
+            if (!repo.storeOutgoing(id, roomId, text, Codec.formatIso(new Date(ts)), Models.TRANSPORT_MESH)) {
+                error("Could not save the message on this phone, so it was not sent.");
+                return;
+            }
+            try {
+                MeshPacket header = MeshPacket.create(MeshPacket.TYPE_ROOM, me, MeshPacket.BROADCAST_ID,
+                        MeshPacket.newPacketId(), ts, new byte[0]);
+                byte[] sealed = MeshRooms.seal(code, MeshPayloads.chat(new MeshPayloads.Chat(id, text)),
+                        MeshRooms.aad(header));
+                MeshPacket p = signed(MeshPacket.create(MeshPacket.TYPE_ROOM, me, MeshPacket.BROADCAST_ID,
+                        header.packetId, ts, sealed));
+                noteActivity();
+                if (p != null && originate(p) > 0) {
+                    repo.markSent(id, 0, Codec.sha256(sealed));
+                } else {
+                    repo.markFailed(id);
+                    error(running ? "No nearby ENCRYNX phones yet — message not sent." : "Mesh is stopped.");
+                }
+            } catch (GeneralSecurityException e) {
+                repo.markFailed(id);
+                error("Could not encrypt the message.");
+            }
+            conversationChanged(roomId);
+        });
     }
 
     /** Called by the app when an ENCRYNX screen is (or is no longer) on screen. */
@@ -368,7 +416,8 @@ public final class BleMeshService {
 
     /** Sends signed READ receipts for direct messages the user has now seen. */
     public void sendReadReceipts(final String peerId, final List<String> messageIds) {
-        if (messageIds.isEmpty() || Models.BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId)) {
+        if (messageIds.isEmpty() || Models.BROADCAST_ID.equals(peerId) || Models.isGroupId(peerId)
+                || Models.isRoomId(peerId)) {
             return;
         }
         h.post(() -> {
@@ -696,6 +745,7 @@ public final class BleMeshService {
                             Models.TRANSPORT_MESH, p.hops())) {
                         noteActivity();
                         conversationChanged(Models.BROADCAST_ID);
+                        notifyIncoming(Models.BROADCAST_ID, p.senderId, clip(c.text));
                     }
                     break;
                 }
@@ -721,6 +771,7 @@ public final class BleMeshService {
                         sendAck(p.senderId, c.messageId, Models.State.DELIVERED);
                         noteActivity();
                         conversationChanged(p.senderId);
+                        notifyIncoming(p.senderId, p.senderId, clip(c.text));
                     } else {
                         error("A mesh message arrived but could not be saved on this phone.");
                     }
@@ -764,8 +815,43 @@ public final class BleMeshService {
                             Models.TRANSPORT_MESH, p.hops())) {
                         noteActivity();
                         conversationChanged(g.groupId);
+                        notifyIncoming(g.groupId, p.senderId, clip(g.text));
                     } else {
                         error("A group message arrived but could not be saved on this phone.");
+                    }
+                    break;
+                }
+                case MeshPacket.TYPE_ROOM: {
+                    if (!p.isBroadcast() || rooms == null) return;
+                    byte[] tag = MeshRooms.tagOf(p.payload);
+                    String code = null;
+                    if (tag != null) {
+                        for (String c : rooms.joined()) {
+                            if (Arrays.equals(tag, MeshRooms.tag(c))) {
+                                code = c;
+                                break;
+                            }
+                        }
+                    }
+                    if (code == null) return; // a room this phone has not joined; it is still relayed
+                    byte[] plain;
+                    try {
+                        plain = MeshRooms.open(code, p.payload, MeshRooms.aad(p));
+                    } catch (GeneralSecurityException e) {
+                        repo.logSecurityEvent(knownDevice(p.senderId), "MESH_DECRYPT", "REJECTED",
+                                "room packet " + p.packetIdHex() + " failed authenticated decryption");
+                        return;
+                    }
+                    MeshPayloads.Chat c = MeshPayloads.parseChat(plain);
+                    if (repo.messageExists(c.messageId)) return;
+                    ensureDevice(p.senderId, identityKey);
+                    String roomId = MeshRooms.conversationId(code);
+                    if (repo.storeIncoming(c.messageId, p.senderId, roomId, clip(c.text),
+                            Codec.formatIso(new Date(p.timestamp)), 0, Codec.sha256(p.payload),
+                            Models.TRANSPORT_MESH, p.hops())) {
+                        noteActivity();
+                        conversationChanged(roomId);
+                        notifyIncoming(roomId, p.senderId, clip(c.text));
                     }
                     break;
                 }

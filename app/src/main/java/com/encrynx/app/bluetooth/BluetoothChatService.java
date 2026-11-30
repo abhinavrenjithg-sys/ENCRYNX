@@ -105,6 +105,7 @@ public final class BluetoothChatService {
     private final IdentityManager identity;
     private final EncrynxRepository repo;
     private final MediaVault media;
+    private volatile com.encrynx.app.data.IncomingMessageListener incomingListener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     /** All outgoing SEC frames go through one thread so sequence numbers hit the wire in order. */
@@ -124,6 +125,15 @@ public final class BluetoothChatService {
     }
 
     // ------------------------------------------------------------------ public API
+
+    public void setIncomingListener(com.encrynx.app.data.IncomingMessageListener l) {
+        incomingListener = l;
+    }
+
+    private void notifyIncoming(String peerId, String preview) {
+        com.encrynx.app.data.IncomingMessageListener l = incomingListener;
+        if (l != null) main.post(() -> l.onIncomingMessage(peerId, peerId, preview, true));
+    }
 
     public void addListener(Listener l) {
         listeners.addIfAbsent(l);
@@ -701,6 +711,7 @@ public final class BluetoothChatService {
                     // DELIVERED means "verified and saved by the recipient", not merely "bytes written".
                     sendAckAsync(this, id, Models.State.DELIVERED);
                     postConversationChanged(peerId);
+                    notifyIncoming(peerId, text);
                 } else {
                     postError("A message arrived but could not be saved on this phone.");
                 }
@@ -778,6 +789,7 @@ public final class BluetoothChatService {
                     in.kind, in.durationMs)) {
                 sendAckAsync(this, id, Models.State.DELIVERED);
                 postConversationChanged(peerId);
+                notifyIncoming(peerId, MediaTransfer.label(in.kind, in.durationMs));
             } else {
                 media.delete(id);
                 postError("A file arrived but could not be saved on this phone.");

@@ -67,6 +67,8 @@ public class PeopleActivity extends Activity implements BleMeshService.Listener 
         action.setOnClickListener(v -> Ui.ensureMesh(this, mesh));
         findViewById(R.id.btn_people_public).setOnClickListener(v -> openMeshChat(Models.BROADCAST_ID));
         findViewById(R.id.btn_people_group).setOnClickListener(v -> newGroup());
+        findViewById(R.id.btn_room_create).setOnClickListener(v -> createRoom());
+        findViewById(R.id.btn_room_join).setOnClickListener(v -> joinRoom());
         findViewById(R.id.btn_people_pair).setOnClickListener(v ->
                 startActivity(new Intent(this, DeviceDiscoveryActivity.class)));
 
@@ -124,6 +126,10 @@ public class PeopleActivity extends Activity implements BleMeshService.Listener 
         empty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
 
         recentList.removeAllViews();
+        for (String code : app.rooms().joined()) {
+            addRow(recentList, "Room " + code, "Code room · anyone with code " + code + " can join",
+                    v -> openMeshChat(com.encrynx.app.mesh.MeshRooms.conversationId(code)));
+        }
         for (ChatGroup g : app.repository().listGroups()) {
             int reachable = 0;
             for (String m : g.members) {
@@ -138,6 +144,64 @@ public class PeopleActivity extends Activity implements BleMeshService.Listener 
                     v -> openMeshChat(d.deviceId));
         }
         recentLabel.setVisibility(recentList.getChildCount() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    // ------------------------------------------------------------------ code rooms (Phase 1)
+
+    private void createRoom() {
+        final String code = com.encrynx.app.mesh.MeshRooms.newCode();
+        app.rooms().join(code);
+        Ui.ensureMesh(this, mesh);
+        TextView big = new TextView(this);
+        big.setText(code);
+        big.setTextSize(48);
+        big.setLetterSpacing(0.3f);
+        big.setGravity(android.view.Gravity.CENTER);
+        big.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        big.setPadding(pad, pad, pad, pad);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Room created")
+                .setMessage("Tell people nearby to tap Join room and enter this code:")
+                .setView(big)
+                .setNeutralButton("Share code", (d, w) -> startActivity(Intent.createChooser(
+                        new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,
+                                "Join my ENCRYNX room: open ENCRYNX → Chat with a person → Join room → " + code),
+                        "Share room code")))
+                .setPositiveButton("Open room", (d, w) ->
+                        openMeshChat(com.encrynx.app.mesh.MeshRooms.conversationId(code)))
+                .show();
+        refresh();
+    }
+
+    private void joinRoom() {
+        final android.widget.EditText in = new android.widget.EditText(this);
+        in.setHint("4-digit code");
+        in.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        in.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4)});
+        in.setTextSize(28);
+        in.setGravity(android.view.Gravity.CENTER);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(in, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.btn_room_join)
+                .setMessage("Enter the 4-digit code of the room.")
+                .setView(box)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton("Join", (d, w) -> {
+                    String code = in.getText().toString().trim();
+                    if (!com.encrynx.app.mesh.MeshRooms.isValidCode(code)) {
+                        Toast.makeText(this, "Enter exactly 4 digits.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    app.rooms().join(code);
+                    Ui.ensureMesh(this, mesh);
+                    openMeshChat(com.encrynx.app.mesh.MeshRooms.conversationId(code));
+                })
+                .show();
     }
 
     /** Creates a group from the people who are reachable on the mesh right now. */

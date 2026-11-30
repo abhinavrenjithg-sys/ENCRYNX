@@ -78,10 +78,32 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_room_create"
+                style="@style/Encrynx.Button"
+                android:layout_width="0dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/btn_room_create" />
+
+            <Button
+                android:id="@+id/btn_room_join"
+                style="@style/Encrynx.Button"
+                android:layout_width="0dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:text="@string/btn_room_join" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/btn_people_group"
             style="@style/Encrynx.Button"
-            android:layout_marginTop="20dp"
             android:text="@string/btn_new_group" />
 
         <Button

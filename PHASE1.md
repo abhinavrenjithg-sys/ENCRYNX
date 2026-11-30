@@ -44,8 +44,35 @@ Version: **0.3.0-phase1** (versionCode 3). Database schema: **v3** (upgrades v2 
 - The Mesh screen shows the current battery mode.
 - Code: `mesh/MeshPowerPolicy.java`, `mesh/BleMeshService.java`, `EncrynxApp.java`.
 
+### 4. Invite link to connect
+- **Connect with QR code → Share invite link** sends a link over WhatsApp, SMS or e-mail.
+- Tapping the link opens ENCRYNX (`encrynx://join/…`, or `https://encrynx.netlify.app/join#…`);
+  if it opens in a browser instead, copy it and use **Paste invite link**.
+- The person is added and the chat opens when their phone is nearby. Because a link is not an
+  in-person check, they are added as **not verified** — compare fingerprints to verify.
+- Code: `security/InviteLink.java`, `ui/QrConnectActivity.java`, manifest intent filters.
+
+### 5. Rooms with a 4-digit code
+- **Chat with a person → Create room** gives a random code (e.g. 4821); others tap **Join room**
+  and type it. Rooms are listed under *Previous chats*; the room menu can share the code or leave.
+- Messages are signed, broadcast over the mesh and encrypted with AES-256-GCM under a key
+  derived from the code (new packet type `ROOM` = 6). A short tag lets phones skip rooms they
+  have not joined; those packets are still relayed.
+- **Honest limit:** a 4-digit code has only 10,000 possibilities, so a determined person can
+  guess it. The room screen says so; use a direct or group chat for private messages.
+- Code: `mesh/MeshRooms.java`, `data/RoomMembership.java`, `ui/PeopleActivity.java`,
+  `ui/MeshChatActivity.java`, `mesh/BleMeshService.java`.
+
+### 6. Notifications for new messages
+- A notification appears for every new direct, mesh, group, room or public-room message, unless
+  that chat is already open. Tapping it opens the chat.
+- On the lock screen it only says "New encrypted message"; the text shows after unlocking.
+- Android 13+ asks for notification permission the first time the app opens.
+- Code: `ui/MessageNotifier.java`, `data/IncomingMessageListener.java`, both transports.
+
 ## Tests
-`52 / 52` JVM unit tests pass (32 existing + 8 `MediaTransferTest` + 12 `Phase1MeshTest`).
+`59 / 59` JVM unit tests pass (32 existing + 8 `MediaTransferTest` + 12 `Phase1MeshTest`
++ 7 `Phase1RoomLinkTest`).
 
 ## Still to do in Phase 1
 - Run the two-phone tests (PT-01 to PT-09) on real phones, plus new ones for photos, voice notes

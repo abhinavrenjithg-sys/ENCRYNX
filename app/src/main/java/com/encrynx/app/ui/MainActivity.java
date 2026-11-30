@@ -53,6 +53,12 @@ public class MainActivity extends Activity implements BluetoothChatService.Liste
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         app = EncrynxApp.get();
+        // Phase 1: Android 13+ asks once before ENCRYNX may show message notifications.
+        if (android.os.Build.VERSION.SDK_INT >= 33 && savedInstanceState == null
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 77);
+        }
         chat = app.chat();
 
         ((TextView) findViewById(R.id.local_name)).setText(app.identity().deviceName());

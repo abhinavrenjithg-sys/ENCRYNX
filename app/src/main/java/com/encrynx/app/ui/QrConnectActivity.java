@@ -14,6 +14,7 @@ import com.encrynx.app.R;
 import com.encrynx.app.mesh.BleMeshService;
 import com.encrynx.app.security.IdentityCrypto;
 import com.encrynx.app.security.IdentityManager;
+import com.encrynx.app.security.InviteLink;
 import com.encrynx.app.security.QrIdentity;
 import com.google.zxing.BarcodeFormat;
 import com.journeyapps.barcodescanner.BarcodeEncoder;
@@ -59,9 +60,62 @@ public class QrConnectActivity extends Activity {
         }
 
         findViewById(R.id.btn_scan).setOnClickListener(v -> startScan());
+        findViewById(R.id.btn_share_link).setOnClickListener(v -> shareLink());
+        findViewById(R.id.btn_paste_link).setOnClickListener(v -> pasteLink());
 
         // Start the mesh now, so the other phone can reach this one as soon as it scans.
         Ui.ensureMesh(this, mesh);
+        handleLinkIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        handleLinkIntent(intent);
+    }
+
+    // ------------------------------------------------------------------ invite links (Phase 1)
+
+    private String myCard() {
+        IdentityManager id = app.identity();
+        return new QrIdentity(id.deviceId(), id.deviceName(), id.publicKey(), mesh.meshPublicKey()).encode();
+    }
+
+    private void shareLink() {
+        Intent send = new Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "Chat with me on ENCRYNX")
+                .putExtra(Intent.EXTRA_TEXT, InviteLink.shareText(app.identity().deviceName(), myCard()));
+        startActivity(Intent.createChooser(send, "Share invite link"));
+    }
+
+    private void pasteLink() {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        CharSequence text = null;
+        if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip() != null && cm.getPrimaryClip().getItemCount() > 0) {
+            text = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+        }
+        if (text == null || text.length() == 0) {
+            Toast.makeText(this, "Copy the invite link first, then tap Paste invite link.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        onInviteText(text.toString());
+    }
+
+    /** Opened from a tapped encrynx:// or https://encrynx.netlify.app/join link. */
+    private void handleLinkIntent(Intent intent) {
+        if (intent != null && Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            onInviteText(intent.getDataString());
+        }
+    }
+
+    private void onInviteText(String text) {
+        try {
+            addPeer(InviteLink.extract(text), false);
+        } catch (IllegalArgumentException e) {
+            status.setText(e.getMessage());
+            Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void startScan() {
@@ -98,6 +152,14 @@ public class QrConnectActivity extends Activity {
     }
 
     private void onScanned(String text) {
+        addPeer(text, true);
+    }
+
+    /**
+     * Adds the peer from a QR code (scanned in person, so marked verified) or an invite link
+     * (received remotely, so NOT marked verified until fingerprints are compared).
+     */
+    private void addPeer(String text, boolean inPerson) {
         QrIdentity peer;
         try {
             peer = QrIdentity.parse(text);
@@ -112,13 +174,21 @@ public class QrConnectActivity extends Activity {
             return;
         }
         app.repository().upsertDevice(peer.deviceId, peer.name, peer.identityKey);
-        app.verifications().setVerified(peer.deviceId, peer.identityKey, true);
-        app.repository().logSecurityEvent(peer.deviceId, "QR_CONNECT", "VERIFIED",
-                "identity key scanned in person, fingerprint " + IdentityCrypto.fingerprint(peer.identityKey).replace('\n', ' '));
+        String fp = IdentityCrypto.fingerprint(peer.identityKey).replace('\n', ' ');
+        if (inPerson) {
+            app.verifications().setVerified(peer.deviceId, peer.identityKey, true);
+            app.repository().logSecurityEvent(peer.deviceId, "QR_CONNECT", "VERIFIED",
+                    "identity key scanned in person, fingerprint " + fp);
+        } else {
+            app.repository().logSecurityEvent(peer.deviceId, "INVITE_LINK", "ADDED",
+                    "identity key received in an invite link (not verified in person), fingerprint " + fp);
+        }
         mesh.addKnownPeer(peer.deviceId, peer.name, peer.identityKey, peer.meshKey);
         Ui.ensureMesh(this, mesh);
 
-        Toast.makeText(this, "Connected to " + peer.name + " — identity verified", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, inPerson ? "Connected to " + peer.name + " — identity verified"
+                : "Added " + peer.name + ". Chat opens when their phone is nearby. Compare fingerprints to verify.",
+                Toast.LENGTH_LONG).show();
         startActivity(new Intent(this, MeshChatActivity.class)
                 .putExtra(MeshChatActivity.EXTRA_CONVERSATION_ID, peer.deviceId));
         finish();

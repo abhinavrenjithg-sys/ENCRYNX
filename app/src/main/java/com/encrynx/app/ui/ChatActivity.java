@@ -144,6 +144,7 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
     protected void onResume() {
         super.onResume();
         resumed = true;
+        app.notifier().setVisibleConversation(peerId);
         updateConnectionUi();
         reload();
         markVisibleAsRead();
@@ -152,6 +153,7 @@ public class ChatActivity extends Activity implements BluetoothChatService.Liste
     @Override
     protected void onPause() {
         resumed = false;
+        app.notifier().setVisibleConversation(null);
         if (recorder != null && recorder.isRecording()) {
             recorder.cancel(); // never keep the microphone on in the background
             recordingStopped();

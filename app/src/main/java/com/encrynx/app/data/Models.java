@@ -13,6 +13,13 @@ public final class Models {
     /** Group IDs start with this prefix so they never collide with 16-hex-digit device IDs. */
     public static final String GROUP_PREFIX = "GRP";
 
+    /** Code rooms are stored as conversation "ROOM" + 4-digit code. */
+    public static final String ROOM_PREFIX = "ROOM";
+
+    public static boolean isRoomId(String id) {
+        return id != null && id.length() == 8 && id.startsWith(ROOM_PREFIX) && id.substring(4).matches("[0-9]{4}");
+    }
+
     public static boolean isGroupId(String id) {
         return id != null && id.startsWith(GROUP_PREFIX);
     }

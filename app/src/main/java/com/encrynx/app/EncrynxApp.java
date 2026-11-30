@@ -28,6 +28,8 @@ public class EncrynxApp extends Application {
     private PeerVerificationStore verifications;
     private LocalVault vault;
     private MediaVault mediaVault;
+    private com.encrynx.app.data.RoomMembership rooms;
+    private com.encrynx.app.ui.MessageNotifier notifier;
     private BleMeshService mesh;
 
     @Override
@@ -45,7 +47,10 @@ public class EncrynxApp extends Application {
         repository.upsertDevice(Models.BROADCAST_ID, "Mesh public room", null);
         verifications = new PeerVerificationStore(this);
         mediaVault = new MediaVault(this, vault);
+        rooms = new com.encrynx.app.data.RoomMembership(this, repository);
         chatService = new BluetoothChatService(this, identity, repository, mediaVault);
+        notifier = new com.encrynx.app.ui.MessageNotifier(this, repository);
+        chatService.setIncomingListener(notifier);
         registerActivityLifecycleCallbacks(new ForegroundTracker());
     }
 
@@ -105,12 +110,22 @@ public class EncrynxApp extends Application {
         if (mesh == null) {
             try {
                 mesh = new BleMeshService(this, identity, repository, MeshStaticKey.loadOrCreate(this, vault));
+                mesh.setRooms(rooms);
+                mesh.setIncomingListener(notifier);
             } catch (java.security.GeneralSecurityException e) {
                 android.util.Log.e("EncrynxApp", "mesh key unavailable", e);
                 return null;
             }
         }
         return mesh;
+    }
+
+    public com.encrynx.app.ui.MessageNotifier notifier() {
+        return notifier;
+    }
+
+    public com.encrynx.app.data.RoomMembership rooms() {
+        return rooms;
     }
 
     public MediaVault media() {

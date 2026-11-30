@@ -43,6 +43,8 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
     private String conversationId;
     private boolean publicRoom;
     private Models.ChatGroup group;
+    /** 4-digit code when this is a code room, else null. */
+    private String roomCode;
 
     private View dot;
     private TextView title;
@@ -69,6 +71,9 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
             return;
         }
         publicRoom = Models.BROADCAST_ID.equals(conversationId);
+        if (Models.isRoomId(conversationId)) {
+            roomCode = com.encrynx.app.mesh.MeshRooms.codeOf(conversationId);
+        }
         if (Models.isGroupId(conversationId)) {
             group = repo.getGroup(conversationId);
             if (group == null) {
@@ -104,6 +109,7 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
     protected void onResume() {
         super.onResume();
         resumed = true;
+        app.notifier().setVisibleConversation(conversationId);
         updateHeader();
         reload();
         markVisibleAsRead();
@@ -112,6 +118,7 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
     @Override
     protected void onPause() {
         resumed = false;
+        app.notifier().setVisibleConversation(null);
         super.onPause();
     }
 
@@ -123,7 +130,7 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
 
     private boolean canSend() {
         if (!mesh.isRunning()) return false;
-        if (publicRoom) return true;
+        if (publicRoom || roomCode != null) return true;
         if (group != null) return reachableMembers() > 0;
         MeshPeer p = mesh.reachablePeer(conversationId);
         return p != null && p.meshKey != null;
@@ -141,6 +148,12 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
         }
         if (publicRoom) {
             mesh.sendPublic(text);
+        } else if (roomCode != null) {
+            if (!app.rooms().isJoined(roomCode)) {
+                Toast.makeText(this, "You left this room. Join it again to send.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            mesh.sendRoom(roomCode, text);
         } else if (group != null) {
             mesh.sendGroup(group.groupId, text);
         } else {
@@ -163,6 +176,19 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
             Ui.setDot(dot, mesh.isRunning() && mesh.linkCount() > 0 ? R.color.ok
                     : mesh.isRunning() ? R.color.warn : R.color.idle);
             banner.setText(R.string.mesh_public_warning);
+            banner.setVisibility(View.VISIBLE);
+            return;
+        }
+        if (roomCode != null) {
+            title.setText("Room " + roomCode);
+            setTitle("Room " + roomCode);
+            int peers = mesh.reachablePeers().size();
+            subtitle.setText(mesh.isRunning()
+                    ? "Code " + roomCode + "  ·  " + peers + " phone(s) on the mesh"
+                    : "Mesh stopped");
+            Ui.setDot(dot, mesh.isRunning() && mesh.linkCount() > 0 ? R.color.ok
+                    : mesh.isRunning() ? R.color.warn : R.color.idle);
+            banner.setText(R.string.room_warning);
             banner.setVisibility(View.VISIBLE);
             return;
         }
@@ -261,7 +287,10 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        if (group != null) {
+        if (roomCode != null) {
+            menu.add(0, 3, 0, "Share room code");
+            menu.add(0, 4, 0, "Leave room");
+        } else if (group != null) {
             menu.add(0, 2, 0, "Group members");
         } else if (!publicRoom) {
             menu.add(0, 1, 0, R.string.menu_security);
@@ -272,6 +301,16 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
         if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        } else if (item.getItemId() == 3) {
+            startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "Join my ENCRYNX room: open ENCRYNX → Chat with a person → Join room → "
+                            + roomCode), "Share room code"));
+            return true;
+        } else if (item.getItemId() == 4) {
+            app.rooms().leave(roomCode);
+            Toast.makeText(this, "You left room " + roomCode + ".", Toast.LENGTH_SHORT).show();
             finish();
             return true;
         } else if (item.getItemId() == 2) {
@@ -343,7 +382,7 @@ public class MeshChatActivity extends Activity implements BleMeshService.Listene
             if (m.outgoing) {
                 meta = time + "  ·  " + Ui.deliveryLabel(m.deliveryState) + (m.isMesh() ? "" : route);
             } else {
-                meta = (publicRoom || group != null ? senderName(m.senderId) + "  ·  " : "") + time + route;
+                meta = (publicRoom || group != null || roomCode != null ? senderName(m.senderId) + "  ·  " : "") + time + route;
             }
             ((TextView) v.findViewById(R.id.msg_meta)).setText(meta);
             return v;

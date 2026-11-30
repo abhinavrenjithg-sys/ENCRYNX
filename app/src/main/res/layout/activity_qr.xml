@@ -55,6 +55,17 @@
             android:layout_marginTop="16dp"
             android:text="@string/btn_scan_qr" />
 
+        <Button
+            android:id="@+id/btn_share_link"
+            style="@style/Encrynx.Button"
+            android:layout_marginTop="10dp"
+            android:text="@string/btn_share_link" />
+
+        <Button
+            android:id="@+id/btn_paste_link"
+            style="@style/Encrynx.Button"
+            android:text="@string/btn_paste_link" />
+
         <TextView
             android:id="@+id/qr_status"
             style="@style/Encrynx.Caption"
